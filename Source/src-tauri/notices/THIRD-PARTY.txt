@@ -9,3 +9,31 @@ FFmpeg runs as an independent executable; Shrapwill communicates through command
 
 Rust and frontend dependency versions are recorded in Cargo.lock and package-lock.json.
 Their individual licenses are included with the source packages distributed by crates.io and npm.
+
+Offline captions include Whisper.cpp 1.8.3 and the OpenAI Whisper base checkpoint,
+Sherpa-ONNX 1.12.39 and Microsoft ONNX Runtime 1.24.4, the Pyannote
+segmentation 3.0 checkpoint, and the 3D-Speaker ERes2Net Base checkpoint.
+The accompanying speech license and notices files describe their redistribution terms.
+https://github.com/ggml-org/whisper.cpp
+https://github.com/openai/whisper
+https://github.com/k2-fsa/sherpa-onnx
+https://github.com/microsoft/onnxruntime
+https://huggingface.co/pyannote/segmentation-3.0
+https://github.com/modelscope/3D-Speaker
+
+Microsoft Visual C++ Runtime and OpenMP redistributable DLLs are deployed locally
+for the speech worker under the Microsoft Visual Studio Software License Terms.
+https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files
+
+Effect preview photographs are from the WordPress Photo Directory under CC0 1.0.
+Shrapwill crops and resizes them for offline use. Each WebP filename is the
+directory photo ID. The original photo page is https://wordpress.org/photos/photo/<ID>/.
+https://wordpress.org/photos/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Puppet pin detection uses Google's MediaPipe Tasks Vision 0.10.32 runtime,
+Pose Landmarker Lite and Hand Landmarker (float16, version 1).
+https://github.com/google-ai-edge/mediapipe
+https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
+https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker
+See MediaPipe-LICENSE.txt for the Apache License 2.0.

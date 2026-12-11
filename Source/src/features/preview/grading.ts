@@ -22,7 +22,7 @@ const curve = (value: number, points: number[]) => {
   return points[i] + (points[i + 1] - points[i]) * (x - i);
 };
 const neutralSecondary = Array.from({ length: 6 }, () => Array(5).fill(0.5));
-function neutral(g: ColorGrade) {
+export function neutralGrade(g: ColorGrade) {
   return (
     [g.exposure, g.vibrance, g.highlights, g.shadows, g.whites, g.blacks].every((v) => v === 0) &&
     g.hsl.every((row) => row.every((v) => v === 0)) &&
@@ -33,7 +33,7 @@ function neutral(g: ColorGrade) {
   );
 }
 export function applyGrade(rgb: number[], g?: ColorGrade) {
-  if (!g || neutral(g)) return rgb;
+  if (!g || neutralGrade(g)) return rgb;
   const l = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722,
     shadow = (1 - l) ** 2,
     highlight = l * l;

@@ -1,6 +1,14 @@
 import { timecode } from '../../types';
 import { useTimeline } from './context';
 
+const toolNames = {
+  select: 'Selection tool',
+  razor: 'Razor tool',
+  forward: 'Select All Forward',
+  backward: 'Select All Backward',
+  zoom: 'Zoom Tool · Alt+click to zoom out',
+};
+
 export function TimelineFooter() {
   const { tool, selectedTracks, selected, total, project } = useTimeline();
 
@@ -8,8 +16,8 @@ export function TimelineFooter() {
     <div className="timeline-footer">
       <span>
         <span className="status-dot" />{' '}
-        {tool === 'razor'
-          ? 'Razor tool'
+        {tool !== 'select'
+          ? toolNames[tool]
           : selectedTracks.length
             ? selectedTracks.length +
               ' track' +

@@ -63,6 +63,8 @@ pub struct TrackHeader {
     pub locked: bool,
     pub muted: bool,
     pub visible: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text_default: Option<Box<crate::model::StaticTitle>>,
     pub clip_ids: Vec<String>,
 }
 impl From<&Track> for TrackHeader {
@@ -74,6 +76,7 @@ impl From<&Track> for TrackHeader {
             locked: track.locked,
             muted: track.muted,
             visible: track.visible,
+            text_default: track.text_default.clone(),
             clip_ids: track.clips.iter().map(|c| c.id.clone()).collect(),
         }
     }
@@ -100,7 +103,7 @@ pub enum Update {
 }
 
 fn project_header(p: &Project) -> Value {
-    json!({"id":p.id,"version":p.version,"magneticTimeline":p.magnetic_timeline,"autoRipple":p.auto_ripple,
+    json!({"id":p.id,"version":p.version,"magneticTimeline":p.magnetic_timeline,"autoRipple":p.auto_ripple,"connectedClips":p.connected_clips,
         "name":p.name,"width":p.width,"height":p.height,"fps":p.fps})
 }
 fn render_delta(old: &Option<RenderPlan>, new: &Option<RenderPlan>) -> Value {
@@ -139,6 +142,7 @@ fn same_track_header(old: &Track, new: &Track) -> bool {
         && old.kind == new.kind
         && old.locked == new.locked
         && old.muted == new.muted
+        && old.text_default == new.text_default
         && old.visible == new.visible
         && old
             .clips

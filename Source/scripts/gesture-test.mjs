@@ -7,6 +7,7 @@ const b = await chromium.connectOverCDP(debugUrl(9223));
 const p = b.contexts()[0].pages()[0];
 const call = (cmd, args = {}) =>
   p.evaluate(({ cmd, args }) => window.__TAURI_INTERNALS__.invoke(cmd, args), { cmd, args });
+await p.locator('.launcher').waitFor();
 await call('open_project', { path: path.join(qa, 'Validation.cutline') });
 if (await p.locator('.launcher').count()) await p.locator('.launcher-top>button').click();
 await p.waitForTimeout(300);

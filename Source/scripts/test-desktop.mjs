@@ -5,12 +5,16 @@ import { setTimeout } from 'node:timers/promises';
 import { sourceRoot, qaDir, debugUrl } from './test-support/paths.mjs';
 
 const suites = {
+  favorites: 'favorites-desktop-test.mjs',
   window: 'window-desktop-test.mjs',
   'timeline-tools': 'timeline-tools-desktop-test.mjs',
   animation: 'animation-desktop-test.mjs',
+  puppet: 'puppet-desktop-test.mjs',
+  'text-animation': 'text-animation-desktop-test.mjs',
   'inspector-render': 'render-compare.mjs',
   'inspector-style': 'inspector-style-desktop-test.mjs',
   audio: 'audio-desktop-test.mjs',
+  'audio-library': 'audio-library-desktop-test.mjs',
   'speed-color': 'speed-color-desktop-test.mjs',
   'rust-performance': 'rust-desktop-performance.mjs',
   readme: 'capture-readme.mjs',
@@ -18,6 +22,7 @@ const suites = {
   playback: 'playback-desktop-test.mjs',
   settings: 'settings-desktop-test.mjs',
   tracks: 'tracks-desktop-test.mjs',
+  'text-tracks': 'text-tracks-desktop-test.mjs',
   shortcuts: 'shortcuts-desktop-test.mjs',
   magnetic: 'magnetic-desktop-test.mjs',
   editing: 'desktop-test.mjs',
@@ -29,7 +34,12 @@ const suites = {
   'local-transitions': 'creative-desktop-test.mjs',
   'local-transition-colors': 'creative-desktop-test.mjs',
   titles: 'title-preview-desktop-test.mjs',
+  'title-text': 'title-text-desktop-test.mjs',
+  'title-layout': 'title-text-desktop-test.mjs',
+  captions: 'speech/captions-desktop-test.mjs',
+  lettering: 'lettering-desktop-test.mjs',
   effects: 'effects-desktop-test.mjs',
+  'effect-motion': 'effect-motion-desktop-test.mjs',
   'effect-order': 'effect-order-desktop-test.mjs',
   presets: 'preset-preview-desktop-test.mjs',
   covers: 'covers-desktop-test.mjs',
@@ -39,11 +49,14 @@ const suites = {
   'original-media-controls': 'effects-desktop-test.mjs',
   'original-export': 'creative-desktop-test.mjs',
   importbench: 'import-benchmark.mjs',
+  dropbench: 'timeline-drop-benchmark.mjs',
   imports: 'imports-desktop-test.mjs',
   librarydrag: 'library-drag-desktop-test.mjs',
   phone: 'phone-playback-desktop-test.mjs',
   close: 'close-desktop-test.mjs',
   'close-discard': 'close-desktop-test.mjs',
+  'close-clean': 'close-desktop-test.mjs',
+  'close-untouched': 'close-desktop-test.mjs',
 };
 const selected = process.argv.slice(2);
 const names = selected.length
@@ -62,7 +75,10 @@ function currentEditor() {
   return path.join(appDirectory, filename);
 }
 if (!fs.existsSync(executable)) throw Error(`Build the desktop app first: ${executable}`);
-if (!fs.existsSync(path.join(qaDir, 'Validation.cutline')))
+if (
+  !names.every((name) => name === 'captions') &&
+  !fs.existsSync(path.join(qaDir, 'Validation.cutline'))
+)
   throw Error(`Generate QA fixtures first: ${qaDir}`);
 process.env.SHRAPWILL_DEBUG_PORT ||= '9240';
 
@@ -125,11 +141,12 @@ async function run(name) {
                     ? ['--local-transitions']
                     : name === 'close'
                       ? ['save-event']
-                      : name === 'close-discard'
-                        ? ['discard']
+                      : name.startsWith('close-')
+                        ? [name.slice('close-'.length)]
                         : name === 'originals'
                           ? ['direct']
                           : [];
+    if (name === 'title-layout') args.push('--layout');
     await completed(
       spawn(process.execPath, [path.join(sourceRoot, 'scripts', suites[name]), ...args], {
         cwd: sourceRoot,

@@ -90,7 +90,16 @@ pub(crate) fn motions() -> &'static [MotionDesign] {
         .expect("built-in motion transitions")
     })
 }
+/// Transitions that the editor accepts: built-in designs, compiled-in or installed recipes,
+/// and content-pack recipe identifiers whose pack is not installed (shown as unavailable).
 pub(crate) fn valid_transition(kind: &str) -> bool {
+    builtin_transition(kind)
+        || crate::transition_sources::source(kind).is_some()
+        || crate::transition_sources::content_identifier(kind)
+}
+
+/// Transition designs implemented by the editor itself.
+pub(crate) fn builtin_transition(kind: &str) -> bool {
     [
         "fade",
         "dissolve",

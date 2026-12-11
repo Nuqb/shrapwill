@@ -1,3 +1,4 @@
+pub mod content_pack;
 mod creative;
 pub mod media;
 pub mod model;

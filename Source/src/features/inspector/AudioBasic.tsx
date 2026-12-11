@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { AudioSlider } from './AudioSlider';
+import { KeyframeButtons } from './keyframes';
 import { AudioSelect, AudioToggle, type AudioPanelProps } from './AudioFields';
 import { audioDefaults, eqFrequencies, eqPresets } from '../audio/settings';
+import { NumberField } from '../fields/NumberField';
+import { detailsMotion, useCollapse } from '../motion/expandCollapse';
 
 export function AudioBasic({
   clip,
@@ -13,8 +16,11 @@ export function AudioBasic({
   onAudioChange,
   onChange,
   onCommit,
+  cursor,
+  keyedForm,
 }: AudioPanelProps) {
   const [equalizerOpen, setEqualizerOpen] = useState(false);
+  const equalizer = useCollapse<HTMLFieldSetElement>(equalizerOpen);
   const property = (label: string, key: 'gainDb' | 'fadeIn' | 'fadeOut') => {
     const fade = key !== 'gainDb';
     const toFrames = (n: number) => (fade ? Math.round(n * fps) : n);
@@ -61,11 +67,16 @@ export function AudioBasic({
   return (
     <>
       <section className="audio-section audio-adjustment">
-        <details open>
+        <details ref={detailsMotion} open>
           <summary>
-            Adjustment <ChevronDown size={11} />
+            Adjustment <ChevronDown size={11} className="expand-chevron" />
           </summary>
-          {property('Volume', 'gainDb')}
+          <div className="keyframed-row">
+            {property('Volume', 'gainDb')}
+            {cursor && keyedForm && (
+              <KeyframeButtons form={keyedForm} property="gainDb" label="Volume" cursor={cursor} />
+            )}
+          </div>
           <AudioSelect
             label="Audio channels"
             value={audio.channels}
@@ -104,8 +115,12 @@ export function AudioBasic({
               Setting
             </button>
           </div>
-          {equalizerOpen && (
-            <fieldset className="audio-equalizer" aria-label="Customize equalizer">
+          {equalizer.shown && (
+            <fieldset
+              ref={equalizer.ref}
+              className="audio-equalizer"
+              aria-label="Customize equalizer"
+            >
               <legend>Customize equalizer</legend>
               {eqFrequencies.map((label, i) => (
                 <AudioSlider
@@ -154,22 +169,14 @@ export function AudioBasic({
           ))}
           <label>
             Custom{' '}
-            <input
+            <NumberField
               aria-label="Normalization target"
-              type="number"
               min={-36}
               max={-5}
               step={0.5}
               value={audio.normalizeTarget ?? -16}
-              onChange={(e) =>
-                onAudioChange(
-                  { normalizeTarget: Math.min(-5, Math.max(-36, +e.target.value)) },
-                  false,
-                )
-              }
-              onBlur={(e) =>
-                onAudioChange({ normalizeTarget: Math.min(-5, Math.max(-36, +e.target.value)) })
-              }
+              onValue={(normalizeTarget) => onAudioChange({ normalizeTarget }, false)}
+              onBlur={() => onAudioChange({ normalizeTarget: audio.normalizeTarget ?? -16 })}
             />
           </label>
         </fieldset>

@@ -148,7 +148,9 @@ await page
   .filter({ has: page.locator('strong', { hasText: /^Original$/ }) })
   .click();
 await expect.poll(signal).toBeGreaterThan(0.01);
-await page.getByRole('button', { name: 'Back to timeline', exact: true }).click();
+// Preset previews return to the timeline with Escape, which also clears the clip selection.
+await page.keyboard.press('Escape');
+await page.locator('[data-clip-id="audible"]').click();
 await page.getByRole('button', { name: 'Effects', exact: true }).click();
 await expect.poll(signal).toBeLessThan(0.001);
 await page
@@ -156,7 +158,7 @@ await page
   .filter({ has: page.locator('strong', { hasText: /^RGB split$/ }) })
   .click();
 await expect.poll(signal).toBeGreaterThan(0.01);
-await page.getByRole('button', { name: 'Back to timeline', exact: true }).click();
+await page.keyboard.press('Escape');
 // The handle must remain over the sticky ruler, including while vertically scrolling tracks.
 await page.locator('.timeline-scroll').evaluate((element) => {
   element.scrollLeft = 0;

@@ -25,6 +25,7 @@ export const fileHandlers = {
     const { setPlaying, setExportOpen, setExportJob } = ctx;
     setPlaying(false);
     setExportJob(null);
+    ctx.setExportRange(null);
     setExportOpen(true);
   },
   settings: (ctx: CommandContext) => {

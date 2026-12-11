@@ -2,7 +2,7 @@ use crate::state::*;
 use cutline_core::{
     self as core,
     media::{self},
-    Project,
+    MediaAsset, Project,
 };
 use std::{fs, path::Path};
 
@@ -28,6 +28,25 @@ pub(crate) fn remember(state: &AppState, name: &str, path: &str) {
         &serde_json::to_vec(&items).unwrap(),
     );
 }
+/// Cached previews and artwork may have been evicted; they are regenerated on demand.
+fn forget_missing_cache_files(a: &mut MediaAsset) {
+    let gone = |path: &String| !Path::new(path).is_file();
+    if a.preview_path.as_ref().is_some_and(gone) {
+        a.preview_path = None
+    }
+    if a.thumbnail_path.as_ref().is_some_and(gone) {
+        a.thumbnail_path = None
+    }
+    let strip_gone = a.analysis.filmstrip.as_ref().is_some_and(|strip| {
+        strip
+            .chunks
+            .iter()
+            .any(|path| !path.is_empty() && gone(path))
+    });
+    if strip_gone {
+        a.analysis = Default::default()
+    }
+}
 pub(crate) fn read_project(path: &Path) -> Result<Project, String> {
     let meta = fs::metadata(path).map_err(|e| e.to_string())?;
     if meta.len() > 32 * 1024 * 1024 {
@@ -46,18 +65,7 @@ pub(crate) fn read_project(path: &Path) -> Result<Project, String> {
                 .into_owned()
         }
         a.missing = !Path::new(&a.path).is_file();
-        if a.preview_path
-            .as_ref()
-            .is_some_and(|p| !Path::new(p).is_file())
-        {
-            a.preview_path = None
-        }
-        if a.thumbnail_path
-            .as_ref()
-            .is_some_and(|p| !Path::new(p).is_file())
-        {
-            a.thumbnail_path = None
-        }
+        forget_missing_cache_files(a);
     }
     Ok(p)
 }

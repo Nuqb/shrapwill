@@ -16,8 +16,14 @@ await page.evaluate(async () => {
     const handler = window.__TAURI_INTERNALS__.transformCallback((e) => {
       const state = window.__importBench;
       if (event === 'job') state.jobs[e.payload.id] = e.payload;
-      else if (e.payload.project.assets.length && !state.firstAssetMs)
-        state.firstAssetMs = performance.now() - state.start;
+      else if (
+        (
+          e.payload.delta?.assets.upsert ??
+          e.payload.snapshot?.project.assets ??
+          e.payload.project?.assets
+        )?.length
+      )
+        state.firstAssetMs ??= performance.now() - state.start;
     });
     await window.__TAURI_INTERNALS__.invoke('plugin:event|listen', {
       event,
@@ -71,6 +77,7 @@ const result = await page.evaluate(() => ({
   firstPictureMs: window.__importBench.firstPictureMs,
 }));
 const state = (await call('startup')).snapshot;
+if (!Number.isFinite(result.firstAssetMs)) throw Error('Asset publication was not observed.');
 result.previewUsesOriginal = state.project.assets[0].previewPath === state.project.assets[0].path;
 const hashAfter = (await import('node:crypto'))
   .createHash('sha256')

@@ -61,7 +61,10 @@ pub(super) fn transition_filter(c: &Clip, local: f64, fps: &crate::FrameRate) ->
     let Some(tr) = &c.transition else {
         return String::new();
     };
-    if super::ported::shader(&tr.kind).is_some() {
+    // A missing content-pack recipe is never replaced by another design.
+    if super::ported::shader(&tr.kind).is_some()
+        || crate::transition_sources::missing_pack_transition(&tr.kind)
+    {
         return String::new();
     }
     let td = fps.seconds(tr.frames);

@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { createMediaSource, refreshMediaSource } from './features/preview/mediaSource';
+import {
+  createLibrarySource,
+  createMediaSource,
+  refreshMediaSource,
+} from './features/preview/mediaSource';
+import { sourceHeading } from './features/preview/sourceHeading';
 import { sourcePlayback } from './features/preview/sourcePlayback';
 import { defaults, type MediaAsset } from './types';
 const asset: MediaAsset = {
@@ -62,5 +67,34 @@ describe('shared media source previews', () => {
     expect(audio.plan.clips[0].kind).toBe('audio');
     expect(audio.plan.clips[0].audible).toBe(true);
     expect(audio.playing).toBe(true);
+  });
+});
+
+describe('content library previews', () => {
+  it('plays a library sound from its pack file and labels the player by section', () => {
+    const library = { entryId: 'audio:sfx:swish', section: 'sound-effects' as const, art: 'cover' };
+    const source = createLibrarySource(
+      {
+        id: 'audio:sfx:swish',
+        name: 'Swish',
+        kind: 'audio',
+        path: 'P/swish.mp3',
+        duration: 2,
+        hasAudio: true,
+      },
+      library,
+      fps,
+    );
+    expect(source).toMatchObject({ kind: 'media', mediaKind: 'audio', playing: true, library });
+    expect(source.plan.clips[0]).toMatchObject({
+      kind: 'audio',
+      source: 'P/swish.mp3',
+      audible: true,
+    });
+    expect(sourceHeading(source)).toBe('Sound effect preview');
+    expect(sourceHeading({ ...source, library: { ...library, section: 'music' } })).toBe(
+      'Music preview',
+    );
+    expect(sourceHeading(createMediaSource(asset, fps))).toBe('Source');
   });
 });

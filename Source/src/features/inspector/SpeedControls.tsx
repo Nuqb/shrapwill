@@ -4,6 +4,7 @@ import { AudioToggle } from './AudioFields';
 import { InspectorTabs } from './InspectorTabs';
 import { useSpeedControls, speedBaseline } from './useSpeedControls';
 import { SpeedRampEditor, SpeedRampPresets } from './SpeedRampPresets';
+import { NumberField } from '../fields/NumberField';
 export function SpeedControls({
   clip,
   fps,
@@ -56,29 +57,26 @@ export function SpeedControls({
                 value={c.rate}
                 onChange={(e) => c.setRate(+e.target.value)}
               />
-              <input
+              <NumberField
                 aria-label="Speed multiplier"
-                type="number"
                 min={0.1}
                 max={16}
                 step={0.1}
                 value={c.rate}
-                onChange={(e) => c.setRate(Math.max(0.1, Math.min(16, +e.target.value)))}
+                onValue={c.setRate}
               />
             </div>
             <label className="inspector-labeled-field">
               <span>Duration</span>
               <div className="speed-duration">
-                <input
+                <NumberField
                   aria-label="Duration (seconds)"
-                  type="number"
                   min={seconds / 16}
                   max={seconds * 10}
                   step={1 / fpsOf(fps)}
                   value={Number((seconds / c.rate).toFixed(3))}
-                  onChange={(e) => {
-                    if (+e.target.value > 0)
-                      c.setRate(Math.max(0.1, Math.min(16, seconds / +e.target.value)));
+                  onValue={(length) => {
+                    if (length > 0) c.setRate(Math.max(0.1, Math.min(16, seconds / length)));
                   }}
                 />
                 <span>{timecode(Math.round(sourceDuration / c.rate), fps)}</span>

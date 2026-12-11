@@ -1,0 +1,134 @@
+float virtual_time;
+
+void NewCustomizeParameter(){
+    NewFboTexture();
+    NewFboTexture();
+    NewFboTexture();
+    NewFboTexture();
+    NewFboTexture();
+    NewFboTexture();
+    NewFboTexture();
+    NewFboTexture();
+    NewFboTexture();
+    NewFboTexture();
+    NewIntParam("step_", 0);
+    NewIntParam("horizontal", 0);
+}
+
+void Step(int step) {
+  SetIntParam("step_", step);
+}
+
+int Prepare(int outFrame_width, int outFrame_height, int outFrame_pitch){
+  ivec2 sizeFixed;
+  if(outFrame_width > outFrame_height){
+    sizeFixed = ivec2(548, 308);
+  }else{
+    sizeFixed = ivec2(308, 548);
+  }
+  
+  GLEffect BloomEffect = GLEffect("D8450CCC-B075-43D2-BD5A-72E4A69C255C");
+  Prepare(BloomEffect, sizeFixed.x, sizeFixed.y, sizeFixed.x * 4);
+  
+  return 0;
+}
+
+int Running(FilterData src_bg_data,FilterData src_fg_data,FilterData dst_data,int nOutWidth,int nOutHeight,int nOutPitch){
+    
+  float frame_rate = GetFrameRate();
+  float cur_time = float(GetCurrentTime()) / frame_rate;
+  float total_time = float(GetTotalTime()) / frame_rate;
+
+  Step(0); // Base Move
+  int ret;
+  int nInputIndex = 0;
+  SetInputFilterData(nInputIndex, src_fg_data);
+  FilterData empty_out;
+  ret = DoEffect(empty_out);
+  
+  Step(1); // Red Line 1
+  SwapFboTexture(0);    
+  FilterData temp_data = FilterData(GetFboTextureNum(0), nOutWidth , nOutHeight ,nOutPitch);
+  nInputIndex = 0;
+  SetInputFilterData (nInputIndex,temp_data);
+  ret = DoEffect (empty_out);
+
+  Step(2); // Red Line 2
+  SwapFboTexture(1);
+  temp_data = FilterData(GetFboTextureNum(1), nOutWidth , nOutHeight ,nOutPitch);
+  nInputIndex = 1;
+  SetInputFilterData (nInputIndex,temp_data);
+  ret = DoEffect (empty_out);
+
+  Step(3); // Dir Blur
+  SwapFboTexture(2);
+  temp_data = FilterData(GetFboTextureNum(2), nOutWidth , nOutHeight ,nOutPitch);
+  nInputIndex = 0;
+  SetInputFilterData (nInputIndex,temp_data);
+  ret = DoEffect (empty_out);
+
+  Step(4); // Atmosphere
+  SwapFboTexture(3);
+  temp_data = FilterData(GetFboTextureNum(3), nOutWidth , nOutHeight ,nOutPitch);
+  nInputIndex = 0;
+  SetInputFilterData (nInputIndex,temp_data);
+  ret = DoEffect (empty_out);
+
+  Step(5); // Glow
+  SwapFboTexture(4);
+  temp_data = FilterData(GetFboTextureNum(4), nOutWidth , nOutHeight ,nOutPitch);
+  nInputIndex = 0;
+  SetInputFilterData (nInputIndex,temp_data);
+  ret = DoEffect (empty_out);
+
+  SwapFboTexture(5);
+  temp_data = FilterData(GetFboTextureNum(5), nOutWidth , nOutHeight ,nOutPitch);
+  GLEffect BloomEffect = GLEffect("D8450CCC-B075-43D2-BD5A-72E4A69C255C");
+  SET_PREFIX(BloomEffect, "intensity", 0.25);
+	SET_PREFIX(BloomEffect, "layers", 10);
+
+  ivec2 size = ivec2();
+  if (nOutWidth > nOutHeight) {
+      size = ivec2(548, 308);
+  } else {
+      size = ivec2(308, 548);
+  }
+  ret = Running(BloomEffect, temp_data, temp_data, empty_out, size.x, size.y, size.x*4);
+  FilterData bloomData = FilterData(GetDstFboTextureNum(BloomEffect), nOutWidth, nOutHeight, nOutPitch);
+
+  Step(6); // GaussianBlur
+  SetIntParam("horizontal", 1);
+  nInputIndex = 1;
+  SetInputFilterData (nInputIndex, bloomData);
+  ret = DoEffect (empty_out);
+
+  SwapFboTexture(6);
+  temp_data = FilterData(GetFboTextureNum(6), nOutWidth , nOutHeight ,nOutPitch);
+  SetIntParam("horizontal", 0);
+  nInputIndex = 1;
+  SetInputFilterData (nInputIndex, temp_data);
+  ret = DoEffect (empty_out);
+
+  SwapFboTexture(7);
+  temp_data = FilterData(GetFboTextureNum(7), nOutWidth , nOutHeight ,nOutPitch);
+  SetIntParam("horizontal", 1);
+  nInputIndex = 1;
+  SetInputFilterData (nInputIndex, temp_data);
+  ret = DoEffect (empty_out);
+
+  SwapFboTexture(8);
+  temp_data = FilterData(GetFboTextureNum(8), nOutWidth , nOutHeight ,nOutPitch);
+  SetIntParam("horizontal", 0);
+  nInputIndex = 1;
+  SetInputFilterData (nInputIndex, temp_data);
+  ret = DoEffect (empty_out);
+
+  Step(7); // Blend
+  SwapFboTexture(9);
+  temp_data = FilterData(GetFboTextureNum(9), nOutWidth , nOutHeight ,nOutPitch);
+  nInputIndex = 1;
+  SetInputFilterData (nInputIndex, temp_data);
+  ret = DoEffect (dst_data);
+
+  return ret ;
+}

@@ -7,6 +7,10 @@ AGENTS.md
 *.lnk
 /Read me first.txt
 
+# Personal assistant settings, worktrees and working notes.
+.claude/
+/brox-design-principles.md
+
 # Dependency caches and generated build output.
 **/node_modules/
 **/target/
@@ -21,3 +25,13 @@ Thumbs.db
 **/.release-keys/
 .env.*
 !.env.example
+
+# External content pack: imported media stays outside Git and the executable.
+/Shrapwill Content/
+**/Shrapwill Content/
+
+# Private keys and saved credentials never belong in the repository.
+*.pem
+*.key
+*.pfx
+*.p12

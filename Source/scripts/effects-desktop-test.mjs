@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { qaDir, debugUrl } from './test-support/paths.mjs';
 import { defaults } from '../src/types.ts';
 import { filterPresets } from '../src/features/library/presets.ts';
-import { videoEffects } from '../src/features/library/videoEffects.ts';
+import { videoEffects, videoEffectCategories } from '../src/features/library/videoEffects.ts';
 
 const browser = await chromium.connectOverCDP(debugUrl());
 const page = browser.contexts()[0].pages()[0];
@@ -251,7 +251,7 @@ await page.keyboard.press('Alt+5');
 await expect(page.locator('.video-effect-preset')).toHaveCount(videoEffects.length);
 await page.getByRole('button', { name: 'Shrapwill', exact: true }).click();
 await expect(page.locator('.video-effect-preset')).toHaveCount(
-  videoEffects.filter((p) => !p.originalEffect).length,
+  videoEffectCategories.find((group) => group.name === 'Shrapwill').names.length,
 );
 await page.getByRole('button', { name: 'All', exact: true }).click();
 await page.getByLabel('Search presets').fill('channel');

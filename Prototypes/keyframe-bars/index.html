@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Keyframe prototype — Shrapwill</title>
+<style>
+:root {
+  font: 12px Inter, 'Segoe UI', Arial, sans-serif; color: #d9dce3; background: #101116;
+  --bg: #17191f; --panel: #1c1e26; --panel2: #22252e; --line: #2c2f39; --muted: #858b9b;
+  --accent: #ff9b45; --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--panel)); --head: 142px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; display: inline-flex; align-items: center;
+  justify-content: center; gap: 6px; border-radius: 5px; padding: 0; }
+button:hover { background: #ffffff0c; color: #fff; }
+button:disabled { opacity: .35; cursor: default; background: none; }
+svg { flex-shrink: 0; }
+.icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.app { display: grid; grid-template-rows: 46px minmax(0, 1fr) minmax(230px, 44%); height: 100%; gap: 4px; }
+/* Top bar */
+.topbar { display: flex; align-items: center; gap: 18px; padding: 0 14px; background: var(--bg); border-bottom: 1px solid #0b0d12; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; color: #fff; }
+.brand i { width: 26px; height: 26px; border-radius: 6px; background: var(--accent); display: block; }
+.menus { display: flex; gap: 4px; color: #c9ced8; }
+.menus span { padding: 5px 8px; }
+.project { margin: 0 auto; display: flex; align-items: center; gap: 8px; color: #c9ced8; }
+.project .dot { width: 6px; height: 6px; border-radius: 50%; background: #5d6472; }
+.chip { border: 1px solid #3a3f4c; border-radius: 4px; padding: 1px 5px; font-size: 9px; color: #aeb5c2; }
+.top-actions { display: flex; gap: 4px; }
+.top-actions button { width: 30px; height: 30px; color: #a6b1c5; }
+
+/* Panels */
+.work { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 4px; min-height: 0; }
+.panel { background: var(--panel); min-height: 0; display: flex; flex-direction: column; }
+.panel-heading { height: 38px; display: flex; align-items: center; padding: 0 14px; border-bottom: 1px solid #282d32; font-size: 11px; color: #c8d1dc; }
+.player { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 12px; background: #121419; }
+.player canvas { max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; background: #000; }
+.transport { height: 42px; display: flex; align-items: center; justify-content: center; gap: 6px; border-top: 1px solid #282d32; position: relative; }
+.transport button { width: 30px; height: 28px; color: #c8d1dc; }
+.transport .play { width: 34px; height: 34px; border-radius: 50%; background: #2b313b; color: #fff; }
+.transport .time { position: absolute; left: 14px; font-size: 10px; color: #9db0c9; font-variant-numeric: tabular-nums; }
+
+/* Inspector */
+.subtabs { display: flex; gap: 6px; padding: 9px 12px; border-bottom: 1px solid #282d32; }
+.subtabs button { padding: 5px 12px; border-radius: 4px; font-size: 10px; color: #c8d1dc; }
+.subtabs button.selected { background: #30363c; color: #fff; }
+.inspector { overflow-y: auto; color: #d3d9df; flex: 1; }
+.section-title { padding: 15px 14px 4px; font-size: 11px; }
+.rows-wrap { padding: 0 14px 14px; }
+.prop { display: grid; grid-template-columns: 30% minmax(30px, 1fr) 46px auto; gap: 7px; align-items: center; margin: 12px 0; font-size: 10px; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; margin: 0; height: 2px; background: #515c60; outline: none; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; border-radius: 50%; background: #20272a; border: 2px solid #94a0a5; cursor: pointer; }
+.prop input[type=range]:hover::-webkit-slider-thumb { border-color: var(--c); }
+.prop.animated label { color: var(--c); }
+.prop.animated input[type=range] { background: color-mix(in srgb, var(--c) 60%, #515c60); }
+.prop.animated input[type=range]::-webkit-slider-thumb { border-color: var(--c); }
+input[type=number] { border: 0; background: #111619; border-radius: 4px; padding: 6px 5px; font-size: 10px; text-align: right; outline: none; -moz-appearance: textfield; }
+input[type=number]::-webkit-inner-spin-button { display: none; }
+input[type=number]:focus { box-shadow: 0 0 0 1px var(--accent); }
+.prop input[type=number] { width: 100%; }
+.keyframe-buttons { display: inline-flex; gap: 1px; }
+.keyframe-buttons button { width: 16px; height: 18px; color: #79859b; }
+.keyframe-buttons button:hover:not(:disabled) { color: #dce7f0; background: none; }
+.keyframe-buttons .icon { width: 11px; height: 11px; }
+.keyframe-buttons.keyed button, .keyframe-buttons .here { color: var(--c); }
+.keyframe-buttons .here .icon { fill: currentColor; }
+
+/* Keyframes panel */
+.kp { padding: 12px 14px 18px; font-size: 10px; }
+.kp-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--c); margin-bottom: 10px; }
+.kp-head i, .kp-item i { width: 8px; height: 8px; transform: rotate(45deg); background: var(--c); display: inline-block; border-radius: 1px; }
+.kp-nav { margin-left: auto; display: flex; gap: 2px; }
+.kp-nav button { width: 24px; height: 22px; color: #a6b1c5; }
+.kp .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kp .field { display: flex; align-items: center; gap: 5px; padding: 0 7px; background: #111619; border-radius: 4px; }
+.kp .field span { color: #7d8b99; font-size: 9px; white-space: nowrap; }
+.kp .field input { width: 100%; background: transparent; padding: 7px 0; }
+.kp .field input:focus { box-shadow: none; }
+.kp-graph { display: block; width: 100%; aspect-ratio: 300 / 210; margin-top: 10px; background: #111619; border-radius: 6px; touch-action: none; }
+.kp-graph .box { fill: none; stroke: #2c3340; }
+.kp-graph .base { stroke: #3a4250; stroke-dasharray: 3 3; }
+.kp-graph .curve { fill: none; stroke: var(--c); stroke-width: 2.5; }
+.kp-graph .arm { stroke: #c8d1dc; stroke-width: 1; }
+.kp-graph circle { fill: var(--c); stroke: #fff; stroke-width: 1.5; cursor: grab; }
+.motion { height: 14px; position: relative; background: #111619; border-radius: 7px; margin-top: 8px; }
+.motion i { position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.kp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+.kp-actions button { background: #30363d; border: 1px solid #3b434d; border-radius: 4px; padding: 6px 0; font-size: 10px; }
+.kp-actions button:hover:not(:disabled) { background: #3b434b; }
+.kp .group { font-size: 10px; color: #8d99a8; margin: 14px 0 6px; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.tile { flex-direction: column; gap: 3px; padding: 6px 2px 5px; background: #111619; border: 1px solid transparent; border-radius: 5px;
+  font-size: 9px; line-height: 1.15; color: #aeb7c4; text-align: center; position: relative; justify-content: flex-start; }
+.tile svg { width: 48px; height: 34px; fill: none; stroke: #8e99a8; stroke-width: 1.6; overflow: visible; }
+.tile:hover { border-color: #3b434d; background: #151a1f; color: #fff; }
+.tile:hover svg { stroke: #fff; }
+.tile.on { border-color: var(--c); color: #fff; background: color-mix(in srgb, var(--c) 10%, #111619); }
+.tile.on svg { stroke: var(--c); }
+.tile .x { position: absolute; top: 0; right: 4px; display: none; color: #c8d1dc; font-size: 11px; }
+.tile:hover .x { display: block; }
+.kp-item { width: 100%; display: grid; grid-template-columns: 12px 1fr 110px; gap: 8px; align-items: center; padding: 10px; margin-bottom: 6px;
+  background: #111619; border-radius: 5px; color: var(--c); text-align: left; justify-content: stretch; }
+.kp-item svg { width: 110px; height: 22px; fill: none; stroke: var(--c); stroke-width: 1.5; }
+.kp-empty { color: #7d8b99; padding: 28px 0; text-align: center; }
+
+/* Timeline */
+.timeline { display: flex; flex-direction: column; background: #191c24; min-height: 0; user-select: none; }
+.timeline-tools { height: 43px; min-height: 43px; display: flex; align-items: center; gap: 5px; padding: 0 13px;
+  background: #21252e; border-bottom: 1px solid #080b12; }
+.timeline-tools .grow { flex: 1; }
+.tool { height: 28px; padding: 5px 9px; color: #a6b1c5; font-size: 11px; }
+.tool.on { color: var(--accent); background: var(--accent-soft); }
+.tool-select { height: 28px; background: #1a1e26; border: 1px solid #323846; border-radius: 4px; padding: 0 6px; color: #a6b1c5; font-size: 11px; }
+.sep { width: 1px; height: 18px; background: #343a46; margin: 0 6px; }
+.scroll { flex: 1; overflow-y: auto; overflow-x: hidden; position: relative; }
+.content { position: relative; min-height: 100%; }
+.row { display: flex; border-bottom: 1px solid #2a313f; }
+.head { width: var(--head); flex-shrink: 0; background: #212733; border-right: 1px solid #101722; display: flex; align-items: center;
+  gap: 7px; padding: 0 13px; font-size: 10px; color: #a8b7ce; }
+.lane { position: relative; flex: 1; }
+.ruler { height: 30px; background: #171b23; border-bottom: 1px solid #2c3341; }
+.ruler .head { background: #1e242e; justify-content: center; color: #9db0c9; font-variant-numeric: tabular-nums; border-right-color: #10151e; }
+.ruler .lane { cursor: col-resize; }
+.tick { position: absolute; bottom: 0; height: 5px; border-left: 1px solid #455064; }
+.tick span { position: absolute; bottom: 9px; left: 5px; color: #7c8ca6; font-size: 9px; white-space: nowrap; }
+.tick.minor { height: 3px; border-color: #343e50; }
+.track { height: 76px; }
+.track .head { align-items: flex-start; padding-top: 14px; }
+.track .head .icon { color: #7487a3; width: 13px; height: 13px; }
+.clip { position: absolute; top: 2px; bottom: 2px; left: 0; border-radius: 4px; border: 1px solid #6383d1; background: #405a97; overflow: hidden; box-shadow: 0 1px 4px #0003; }
+.clip-name { height: 19px; font-size: 9px; padding: 3px 5px; color: #ebf0ff; background: #050f3025; }
+.filmstrip { position: absolute; top: 19px; left: 0; right: 0; bottom: 0; background-size: auto 100%; background-repeat: repeat-x; opacity: .9; }
+.anim { height: 36px; background: #171a21; }
+.anim.graph { height: 124px; }
+.anim .head { padding-left: 16px; color: var(--c); gap: 8px; }
+.anim .head i { width: 8px; height: 8px; transform: rotate(45deg); background: var(--c); display: inline-block; border-radius: 1px; }
+
+/* Animation bars: one colour per property; the curve inside shows how the change speeds up and slows down */
+.bar { position: absolute; top: 4px; height: 28px; border-radius: 5px; cursor: grab; overflow: visible;
+  background: color-mix(in srgb, var(--c) 20%, #1a1c22); border: 1px solid color-mix(in srgb, var(--c) 70%, #000);
+  display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; min-width: 6px; }
+.bar.steady { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--c) 16%, #1a1c22) 0 6px, #1a1c22 6px 12px); color: #c9ced8; }
+.bar:hover { border-color: var(--c); }
+.bar.sel { outline: 2px solid #fff; outline-offset: 1px; }
+.bar .shape { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4px; pointer-events: none; }
+.bar .shape .fill { fill: color-mix(in srgb, var(--c) 32%, transparent); }
+.bar .shape .line { fill: none; stroke: var(--c); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.bar .label { position: relative; pointer-events: none; white-space: nowrap; overflow: hidden; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+.bar .h { position: absolute; top: -1px; bottom: -1px; width: 10px; cursor: ew-resize; z-index: 1; }
+.bar .h.l { left: -6px; } .bar .h.r { right: -6px; }
+.bar .h::after, .diamond { content: ''; position: absolute; top: 8px; left: 0; width: 10px; height: 10px; background: var(--c);
+  border: 1px solid #0008; transform: rotate(45deg); border-radius: 1.5px; box-shadow: 0 1px 3px #000a; }
+.bar.sel .h::after, .diamond.sel { background: #fff; }
+.diamond { top: 12px; width: 12px; height: 12px; margin-left: -6px; cursor: grab; }
+.diamond.sel { outline: 2px solid #fff; outline-offset: 1px; }
+
+/* Value and speed graphs */
+.graph-lane { position: absolute; left: 0; top: 0; overflow: visible; }
+.g-area { fill: color-mix(in srgb, var(--c) 12%, transparent); pointer-events: none; }
+.speed .g-area { fill: color-mix(in srgb, var(--c) 28%, transparent); }
+.g-line { fill: none; stroke: color-mix(in srgb, var(--c) 40%, #4a505c); stroke-width: 1.5; stroke-dasharray: 4 3; pointer-events: none; }
+.g-seg { fill: none; stroke: var(--c); stroke-width: 2; pointer-events: none; }
+.g-seg.sel { stroke: #fff; stroke-width: 2.5; }
+.g-hit { fill: none; stroke: transparent; stroke-width: 16; cursor: grab; pointer-events: stroke; }
+.g-key { fill: var(--c); stroke: #000a; stroke-width: 1.5; cursor: grab; }
+.speed .g-key { cursor: ew-resize; }
+.g-key.sel { fill: #fff; stroke: var(--c); }
+.playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ff6161; pointer-events: none; z-index: 8; }
+.playhead::before { content: ''; position: absolute; top: 0; left: -5px; border: 6px solid transparent; border-top: 7px solid #ff6161; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><i></i>shrapwill</div>
+    <nav class="menus"><span>File</span><span>Edit</span><span>View</span></nav>
+    <div class="project"><span class="dot"></span>Keyframe prototype<span class="chip">16:9</span></div>
+    <div class="top-actions">
+      <button id="undo" title="Undo (Ctrl+Z)"><svg class="icon" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+      <button id="redo" title="Redo (Ctrl+Y)"><svg class="icon" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+    </div>
+  </header>
+
+  <div class="work">
+    <section class="panel">
+      <div class="panel-heading">Player</div>
+      <div class="player"><canvas id="canvas" width="960" height="540"></canvas></div>
+      <div class="transport">
+        <span class="time" id="time"></span>
+        <button id="toStart" title="Start"><svg class="icon" viewBox="0 0 24 24"><path d="M19 20 9 12l10-8z"/><path d="M5 19V5"/></svg></button>
+        <button id="stepBack" title="Previous frame"><svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button id="play" class="play" title="Play (Space)"></button>
+        <button id="stepFwd" title="Next frame"><svg class="icon" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+        <button id="toEnd" title="End"><svg class="icon" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/></svg></button>
+      </div>
+    </section>
+    <aside class="panel">
+      <div class="subtabs"><button data-panel="video">Video</button><button data-panel="keys">Keyframes</button></div>
+      <div class="inspector" id="inspector">
+        <div id="videoPanel"><div class="section-title">Transform</div><div class="rows-wrap" id="props"></div></div>
+        <div id="kpanel" class="kp"></div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="timeline">
+    <div class="timeline-tools">
+      <button class="tool" data-view="bars">Bars</button>
+      <button class="tool" data-view="value">Value graph</button>
+      <button class="tool" data-view="speed">Speed graph</button>
+      <button class="tool" data-view="diamonds">Diamonds</button>
+      <span class="sep"></span>
+      <select class="tool-select" id="autoSel" title="Where the first keyframe goes">
+        <option value="clip">Start key at clip start</option>
+        <option value="0.5">Start key 0.5 s before</option>
+        <option value="1">Start key 1 s before</option>
+        <option value="2">Start key 2 s before</option>
+        <option value="off">No automatic start key</option>
+      </select>
+      <span class="grow"></span>
+      <button class="tool" id="example">Example</button>
+      <button class="tool" id="reset">Reset</button>
+    </div>
+    <div class="scroll" id="scroll"><div class="content" id="rows"></div></div>
+  </section>
+</div>
+
+<script>
+const DUR = 10, FPS = 30, FRAME = 1 / FPS;
+const PROPS = [
+  { id: 'scale', label: 'Scale', unit: '%', min: 10, max: 400, base: 100, c: '#ff9b45' },
+  { id: 'x', label: 'Position X', unit: '', min: -960, max: 960, base: 0, c: '#5aa9ff' },
+  { id: 'y', label: 'Position Y', unit: '', min: -540, max: 540, base: 0, c: '#4fd1a5' },
+  { id: 'rotation', label: 'Rotation', unit: '°', min: -180, max: 180, base: 0, c: '#c58bff' },
+  { id: 'opacity', label: 'Opacity', unit: '%', min: 0, max: 100, base: 100, c: '#f0d264' },
+];
+const P = Object.fromEntries(PROPS.map((p) => [p.id, p]));
+const savedSettings = JSON.parse(localStorage.getItem('kf-proto-v3') || 'null');
+const S = {
+  t: 0, playing: false,
+  base: Object.fromEntries(PROPS.map((p) => [p.id, p.base])),
+  keys: {},
+  sel: null,        // { kind: 'bar' | 'key', prop, i }
+  panel: 'video',   // right panel tab
+  settings: savedSettings || { view: 'bars', auto: 'clip' },
+};
+const NEW_KEY_CURVE = 'ease';
+
+// ---------- Helpers ----------
+const $ = (id) => document.getElementById(id);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const snap = (t) => clamp(Math.round(t * FPS) / FPS, 0, DUR);
+const pad = (n) => String(n).padStart(2, '0');
+const fmtTime = (t) => { const f = Math.round(t * FPS), s = Math.floor(f / FPS); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}:${pad(f % FPS)}`; };
+const fmtVal = (prop, v) => `${Math.round(v)}${P[prop].unit}`;
+const keysOf = (prop) => S.keys[prop] || [];
+const keyIndexAt = (prop, t) => keysOf(prop).findIndex((k) => Math.abs(k.t - t) < FRAME / 2);
+
+// ---------- Easing curves ----------
+const bounceOut = (p) => {
+  const n = 7.5625, d = 2.75;
+  if (p < 1 / d) return n * p * p;
+  if (p < 2 / d) return n * (p -= 1.5 / d) * p + 0.75;
+  if (p < 2.5 / d) return n * (p -= 2.25 / d) * p + 0.9375;
+  return n * (p -= 2.625 / d) * p + 0.984375;
+};
+const elasticOut = (p) => (p <= 0 || p >= 1 ? p : Math.pow(2, -10 * p) * Math.sin((p * 10 - 0.75) * (2 * Math.PI / 3)) + 1);
+/** Built-in curves. `bez` curves can be reshaped with handles; `fn` curves are fixed shapes. */
+const CURVES = [
+  { id: '', name: 'Linear', group: 'Basic', bez: [0, 0, 1, 1] },
+  { id: 'easeIn', name: 'Ease in', group: 'Basic', bez: [0.42, 0, 1, 1] },
+  { id: 'easeOut', name: 'Ease out', group: 'Basic', bez: [0, 0, 0.58, 1] },
+  { id: 'ease', name: 'Ease in and out', group: 'Basic', bez: [0.65, 0, 0.35, 1] },
+  { id: 'hold', name: 'Hold', group: 'Basic', fn: (p) => (p < 1 ? 0 : 1) },
+  { id: 'sineIn', name: 'Gentle in', group: 'Smooth', bez: [0.12, 0, 0.39, 0] },
+  { id: 'sineOut', name: 'Gentle out', group: 'Smooth', bez: [0.61, 1, 0.88, 1] },
+  { id: 'sineInOut', name: 'Gentle in and out', group: 'Smooth', bez: [0.37, 0, 0.63, 1] },
+  { id: 'glide', name: 'Glide', group: 'Smooth', bez: [0.83, 0, 0.17, 1] },
+  { id: 'expoIn', name: 'Rush in', group: 'Strong', bez: [0.7, 0, 0.84, 0] },
+  { id: 'expoOut', name: 'Rush out', group: 'Strong', bez: [0.16, 1, 0.3, 1] },
+  { id: 'expoInOut', name: 'Snap', group: 'Strong', bez: [0.87, 0, 0.13, 1] },
+  { id: 'brake', name: 'Brake', group: 'Strong', bez: [0, 0.55, 0.45, 1] },
+  { id: 'backIn', name: 'Wind up', group: 'Overshoot', bez: [0.36, 0, 0.66, -0.56] },
+  { id: 'backOut', name: 'Overshoot', group: 'Overshoot', bez: [0.34, 1.56, 0.64, 1] },
+  { id: 'backInOut', name: 'Wind up and overshoot', group: 'Overshoot', bez: [0.68, -0.6, 0.32, 1.6] },
+  { id: 'bounceOut', name: 'Bounce', group: 'Bouncy', fn: bounceOut },
+  { id: 'bounceIn', name: 'Bounce in', group: 'Bouncy', fn: (p) => 1 - bounceOut(1 - p) },
+  { id: 'elasticOut', name: 'Spring', group: 'Bouncy', fn: elasticOut },
+  { id: 'elasticIn', name: 'Spring in', group: 'Bouncy', fn: (p) => 1 - elasticOut(1 - p) },
+];
+const CURVE = Object.fromEntries(CURVES.map((c) => [c.id, c]));
+const GROUPS = [...new Set(CURVES.map((c) => c.group))];
+function cubicBezier([x1, y1, x2, y2], p) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  let lo = 0, hi = 1, t = p;
+  for (let n = 0; n < 40; n++) {
+    const xv = ((ax * t + bx) * t + cx) * t;
+    if (Math.abs(xv - p) < 1e-6) break;
+    if (xv < p) lo = t; else hi = t;
+    t = (lo + hi) / 2;
+  }
+  return ((ay * t + by) * t + cy) * t;
+}
+/** The curve a key uses toward the next key: a preset, or a curve drawn for it. */
+const curveOf = (key) => (key.ease === 'custom' && key.curve ? { id: 'custom', name: 'Custom curve', bez: key.curve } : CURVE[key.ease || ''] || CURVE['']);
+const shape = (curve, p) => (curve.fn ? curve.fn(p) : cubicBezier(curve.bez, p));
+/** Path of a curve drawn into a w×h box, with `pad` around the 0..1 area. */
+function curvePath(curve, w, h, padX, padY = padX) {
+  const pts = [];
+  for (let n = 0; n <= 48; n++) {
+    const p = n / 48;
+    pts.push(`${(padX + p * (w - 2 * padX)).toFixed(1)},${(h - padY - shape(curve, p) * (h - 2 * padY)).toFixed(1)}`);
+  }
+  return `M${pts.join('L')}`;
+}
+const sameBez = (a, b) => a && b && a.every((v, n) => Math.abs(v - b[n]) < 1e-3);
+/** Sets a key's curve, naming it when it matches a preset. */
+function setCurve(key, bez) {
+  const preset = CURVES.find((c) => sameBez(c.bez, bez));
+  if (preset) { key.ease = preset.id; delete key.curve; }
+  else { key.ease = 'custom'; key.curve = bez.map((v) => Math.round(v * 100) / 100); }
+}
+let savedCurves = JSON.parse(localStorage.getItem('kf-proto-curves') || '[]');
+const saveCurves = () => localStorage.setItem('kf-proto-curves', JSON.stringify(savedCurves));
+
+function valueAt(prop, t) {
+  const k = keysOf(prop);
+  if (!k.length) return S.base[prop];
+  if (t <= k[0].t) return k[0].v;
+  for (let i = 0; i < k.length - 1; i++) {
+    if (t >= k[i + 1].t) continue;
+    const p = shape(curveOf(k[i]), (t - k[i].t) / (k[i + 1].t - k[i].t));
+    return k[i].v + (k[i + 1].v - k[i].v) * p;
+  }
+  return k[k.length - 1].v;
+}
+
+// ---------- Undo ----------
+const undoStack = [], redoStack = [];
+let lastTag = '', lastTagTime = 0;
+const snapshot = () => JSON.stringify({ base: S.base, keys: S.keys });
+/** Records the state before an edit; repeated edits with the same tag (one slider drag) share one step. */
+function checkpoint(tag) {
+  const now = performance.now();
+  if (tag && tag === lastTag && now - lastTagTime < 700) { lastTagTime = now; return; }
+  undoStack.push(snapshot()); redoStack.length = 0; lastTag = tag || ''; lastTagTime = now;
+}
+function restore(from, to) {
+  if (!from.length) return;
+  to.push(snapshot());
+  Object.assign(S, JSON.parse(from.pop()), { sel: null });
+  lastTag = '';
+  render();
+}
+
+// ---------- Editing ----------
+/** Where the automatic first keyframe goes, or null when none should be added. */
+function autoStart(t) {
+  const mode = S.settings.auto;
+  if (mode === 'off') return null;
+  const start = mode === 'clip' ? 0 : snap(Math.max(0, t - Number(mode)));
+  return t - start >= FRAME - 1e-9 ? start : null;
+}
+function setValue(prop, v, tag) {
+  v = clamp(v, P[prop].min, P[prop].max);
+  checkpoint(tag);
+  const t = snap(S.t), k = keysOf(prop), ease = NEW_KEY_CURVE;
+  if (!k.length) {
+    const start = autoStart(t);
+    if (start === null) S.base[prop] = v;
+    else { S.keys[prop] = [{ t: start, v: S.base[prop], ease }, { t, v, ease }]; S.sel = { kind: 'bar', prop, i: 0 }; }
+  } else {
+    const i = keyIndexAt(prop, t);
+    if (i >= 0) k[i].v = v;
+    else { k.push({ t, v, ease }); k.sort((a, b) => a.t - b.t); }
+  }
+  render();
+}
+function toggleKey(prop) {
+  const t = snap(S.t), i = keyIndexAt(prop, t);
+  if (i >= 0) return removeKey(prop, i);
+  checkpoint();
+  S.keys[prop] = [...keysOf(prop), { t, v: valueAt(prop, t), ease: NEW_KEY_CURVE }].sort((a, b) => a.t - b.t);
+  render();
+}
+function removeKey(prop, i) {
+  checkpoint();
+  const k = keysOf(prop), [gone] = k.splice(i, 1);
+  if (!k.length) { S.base[prop] = gone.v; delete S.keys[prop]; }
+  S.sel = null;
+  render();
+}
+/** Removes the change a bar makes: its end keyframe, or the whole animation when it is the only bar. */
+function removeBar(prop, i) {
+  checkpoint();
+  const k = keysOf(prop);
+  if (k.length <= 2) { S.base[prop] = k[0].v; delete S.keys[prop]; }
+  else k.splice(i + 1, 1);
+  S.sel = null;
+  render();
+}
+/** The bar the Keyframes panel edits: the selected bar, or the one starting at the selected key. */
+function selectedBar() {
+  const s = S.sel;
+  if (!s) return null;
+  const k = keysOf(s.prop);
+  if (k.length < 2) return null;
+  const i = s.kind === 'bar' ? s.i : Math.min(s.i, k.length - 2);
+  return k[i + 1] ? { prop: s.prop, i } : null;
+}
+
+// ---------- Preview ----------
+const scene = document.createElement('canvas');
+function paintScene() {
+  scene.width = 1920; scene.height = 1080;
+  const g = scene.getContext('2d');
+  const sky = g.createLinearGradient(0, 0, 0, 700);
+  sky.addColorStop(0, '#2f5fa8'); sky.addColorStop(1, '#f7b979');
+  g.fillStyle = sky; g.fillRect(0, 0, 1920, 1080);
+  g.fillStyle = '#ffe2a8'; g.beginPath(); g.arc(1320, 520, 110, 0, Math.PI * 2); g.fill();
+  const ridge = (color, base, amp, seed) => {
+    g.fillStyle = color; g.beginPath(); g.moveTo(0, 1080);
+    for (let x = 0; x <= 1920; x += 40) g.lineTo(x, base - amp * (Math.sin(x / 210 + seed) * 0.6 + Math.sin(x / 83 + seed * 2) * 0.4));
+    g.lineTo(1920, 1080); g.fill();
+  };
+  ridge('#7a5d7d', 640, 120, 1); ridge('#4b4a6a', 720, 90, 3); ridge('#2e3d36', 820, 60, 5);
+  g.fillStyle = '#1d2722'; g.fillRect(0, 880, 1920, 200);
+  g.fillStyle = '#16201b';
+  for (let x = 30; x < 1920; x += 95) { const h = 60 + ((x * 37) % 70); g.beginPath(); g.moveTo(x, 900); g.lineTo(x + 24, 900 - h); g.lineTo(x + 48, 900); g.fill(); }
+}
+paintScene();
+const thumb = document.createElement('canvas');
+thumb.width = 128; thumb.height = 72;
+thumb.getContext('2d').drawImage(scene, 0, 0, 128, 72);
+const filmstrip = `url(${thumb.toDataURL()})`;
+const ctx = $('canvas').getContext('2d');
+function drawPreview() {
+  const c = $('canvas'), w = c.width, h = c.height, s = w / 1920, v = (p) => valueAt(p, S.t);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(w / 2 + v('x') * s, h / 2 + v('y') * s);
+  ctx.rotate(v('rotation') * Math.PI / 180);
+  ctx.scale(v('scale') / 100, v('scale') / 100);
+  ctx.globalAlpha = v('opacity') / 100;
+  ctx.drawImage(scene, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
+
+// ---------- Video panel ----------
+const ICON = {
+  prev: '<svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>',
+  next: '<svg class="icon" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>',
+  key: '<svg class="icon" viewBox="0 0 24 24"><path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41L13.7 2.71a2.41 2.41 0 0 0-3.41 0Z"/></svg>',
+  play: '<svg class="icon" viewBox="0 0 24 24" style="fill:currentColor"><path d="M7 4v16l13-8z"/></svg>',
+  pause: '<svg class="icon" viewBox="0 0 24 24" style="fill:currentColor"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg>',
+  film: '<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/></svg>',
+};
+const propEls = {};
+function buildVideoPanel() {
+  for (const p of PROPS) {
+    const row = document.createElement('div');
+    row.className = 'prop';
+    row.style.setProperty('--c', p.c);
+    row.innerHTML = `<label>${p.label}</label>
+      <input type="range" min="${p.min}" max="${p.max}" step="1">
+      <input type="number" min="${p.min}" max="${p.max}" step="1">
+      <span class="keyframe-buttons">
+        <button data-a="prev" title="Previous keyframe">${ICON.prev}</button>
+        <button data-a="key">${ICON.key}</button>
+        <button data-a="next" title="Next keyframe">${ICON.next}</button>
+      </span>`;
+    const [range, num] = row.querySelectorAll('input');
+    range.addEventListener('input', () => setValue(p.id, +range.value, 'slider:' + p.id));
+    num.addEventListener('change', () => setValue(p.id, +num.value));
+    const btn = (a) => row.querySelector(`[data-a=${a}]`);
+    btn('key').onclick = () => toggleKey(p.id);
+    btn('prev').onclick = () => jumpKey(p.id, -1);
+    btn('next').onclick = () => jumpKey(p.id, 1);
+    $('props').append(row);
+    propEls[p.id] = { row, range, num, group: row.querySelector('.keyframe-buttons'), key: btn('key'), prev: btn('prev'), next: btn('next') };
+  }
+}
+function neighbourKey(prop, dir) {
+  const t = snap(S.t), k = keysOf(prop);
+  return dir < 0 ? [...k].reverse().find((x) => x.t < t - FRAME / 2) : k.find((x) => x.t > t + FRAME / 2);
+}
+function jumpKey(prop, dir) {
+  const target = neighbourKey(prop, dir);
+  if (target) { S.playing = false; S.t = target.t; render(); }
+}
+function updateVideoPanel() {
+  for (const p of PROPS) {
+    const el = propEls[p.id], v = Math.round(valueAt(p.id, S.t)), here = keyIndexAt(p.id, snap(S.t)) >= 0, keyed = keysOf(p.id).length > 0;
+    if (document.activeElement !== el.range) el.range.value = v;
+    if (document.activeElement !== el.num) el.num.value = v;
+    el.row.classList.toggle('animated', keyed);
+    el.group.classList.toggle('keyed', keyed);
+    el.key.classList.toggle('here', here);
+    el.key.title = here ? 'Remove keyframe' : 'Add keyframe';
+    el.prev.disabled = !neighbourKey(p.id, -1);
+    el.next.disabled = !neighbourKey(p.id, 1);
+  }
+}
+
+// ---------- Keyframes panel ----------
+const GX = (v) => 30 + v * 240, GY = (v) => 160 - v * 100; // big curve: x 0..1, y -0.5..1.5
+let curveDrag = false, hoverCurve = null;
+const tile = (curve, on, attrs, name = curve.name, extra = '') =>
+  `<button class="tile ${on ? 'on' : ''}" ${attrs} title="${curve.name}"><svg viewBox="0 0 48 34"><path d="${curvePath(curve, 48, 34, 7)}"/></svg>${name ? `<span>${name}</span>` : ''}${extra}</button>`;
+function bigCurveD(curve) {
+  if (!curve.bez) { // fixed shapes are sampled
+    const pts = [];
+    for (let n = 0; n <= 80; n++) pts.push(`${GX(n / 80).toFixed(1)},${GY(shape(curve, n / 80)).toFixed(1)}`);
+    return `M${pts.join('L')}`;
+  }
+  const [x1, y1, x2, y2] = curve.bez;
+  return `M${GX(0)},${GY(0)} C${GX(x1)},${GY(y1)} ${GX(x2)},${GY(y2)} ${GX(1)},${GY(1)}`;
+}
+function sparkline(prop, w, h) {
+  const vals = Array.from({ length: 61 }, (_, n) => valueAt(prop, (n / 60) * DUR));
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (hi - lo < 1e-6) { lo -= 1; hi += 1; }
+  return `M${vals.map((v, n) => `${((n / 60) * w).toFixed(1)},${(h - 2 - ((v - lo) / (hi - lo)) * (h - 4)).toFixed(1)}`).join('L')}`;
+}
+function renderKeyPanel() {
+  const host = $('kpanel');
+  if (S.panel !== 'keys' || curveDrag) return;
+  if (host.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  // Only redraw when something shown here changed, so playback and scrubbing leave it alone.
+  const signature = JSON.stringify([S.keys, S.sel, savedCurves]);
+  if (signature === host.dataset.signature) return;
+  host.dataset.signature = signature;
+  const sb = selectedBar();
+  if (!sb) {
+    const animated = PROPS.filter((p) => keysOf(p.id).length > 1);
+    host.innerHTML = animated.length
+      ? animated.map((p) => `<button class="kp-item" data-pick="${p.id}" style="--c:${p.c}"><i></i><span>${p.label}</span><svg viewBox="0 0 110 22" preserveAspectRatio="none"><path d="${sparkline(p.id, 110, 22)}"/></svg></button>`).join('')
+      : '<div class="kp-empty">No keyframes yet</div>';
+    return;
+  }
+  const { prop, i } = sb, k = keysOf(prop), a = k[i], b = k[i + 1], unit = P[prop].unit, curve = curveOf(a);
+  host.style.setProperty('--c', P[prop].c);
+  const field = (f, label, value, step = 1) => `<label class="field"><span>${label}</span><input type="number" step="${step}" data-f="${f}" value="${value}"></label>`;
+  const handles = curve.bez ? (() => {
+    const [x1, y1, x2, y2] = curve.bez;
+    return `<line class="arm" id="gArm1" x1="${GX(0)}" y1="${GY(0)}" x2="${GX(x1)}" y2="${GY(y1)}"/>
+      <line class="arm" id="gArm2" x1="${GX(1)}" y1="${GY(1)}" x2="${GX(x2)}" y2="${GY(y2)}"/>
+      <circle id="gH1" data-handle="1" cx="${GX(x1)}" cy="${GY(y1)}" r="7"/>
+      <circle id="gH2" data-handle="2" cx="${GX(x2)}" cy="${GY(y2)}" r="7"/>`;
+  })() : '';
+  const saved = savedCurves.map((c, n) => tile({ name: `My curve ${n + 1}`, bez: c }, a.ease === 'custom' && sameBez(a.curve, c),
+    `data-saved="${n}"`, '', `<span class="x" data-unsave="${n}">×</span>`)).join('');
+  const presets = GROUPS.map((g) => `<div class="group">${g}</div><div class="tiles">${CURVES.filter((c) => c.group === g)
+    .map((c) => tile(c, c.id === curve.id, `data-curve="${c.id}"`)).join('')}</div>`).join('');
+  host.innerHTML = `
+    <div class="kp-head"><i></i><span>${P[prop].label}</span>
+      <span class="kp-nav"><button data-nav="-1" title="Previous bar" ${i === 0 ? 'disabled' : ''}>${ICON.prev}</button><button data-nav="1" title="Next bar" ${i >= k.length - 2 ? 'disabled' : ''}>${ICON.next}</button></span></div>
+    <div class="grid">
+      ${field('v0', `From${unit ? ` ${unit}` : ''}`, Math.round(a.v))}
+      ${field('v1', `To${unit ? ` ${unit}` : ''}`, Math.round(b.v))}
+      ${field('t0', 'Start s', a.t.toFixed(2), 0.1)}
+      ${field('len', 'Length s', (b.t - a.t).toFixed(2), 0.1)}
+    </div>
+    <svg class="kp-graph" id="graph" viewBox="0 0 300 210">
+      <rect class="box" x="30" y="60" width="240" height="100"/>
+      <line class="base" x1="${GX(0)}" y1="${GY(0)}" x2="${GX(1)}" y2="${GY(1)}"/>
+      <path class="curve" id="gCurve" d="${bigCurveD(curve)}"/>
+      ${handles}
+    </svg>
+    <div class="motion"><i></i></div>
+    <div class="kp-actions">
+      <button data-act="save" ${curve.bez ? '' : 'disabled'}>Save curve</button>
+      <button data-act="all" title="Use this curve on every ${P[prop].label} bar">Use on all</button>
+      <button data-act="reverse">Reverse</button>
+      <button data-act="delete">Delete</button>
+    </div>
+    ${saved ? `<div class="group">My curves</div><div class="tiles">${saved}</div>` : ''}
+    ${presets}`;
+}
+const kp = $('kpanel');
+kp.addEventListener('change', (e) => {
+  const f = e.target.dataset.f, sb = selectedBar();
+  if (!f || !sb) return;
+  checkpoint();
+  const { prop, i } = sb, k = keysOf(prop), a = k[i], b = k[i + 1], val = +e.target.value, p = P[prop];
+  const limit = k[i + 2] ? k[i + 2].t - FRAME : DUR;
+  if (f === 'v0') a.v = clamp(val, p.min, p.max);
+  if (f === 'v1') b.v = clamp(val, p.min, p.max);
+  if (f === 't0') { const len = b.t - a.t; a.t = clamp(snap(val), i > 0 ? k[i - 1].t + FRAME : 0, limit - len); b.t = a.t + len; }
+  if (f === 'len') b.t = clamp(snap(a.t + val), a.t + FRAME, limit);
+  e.target.blur(); render();
+});
+kp.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-unsave], button');
+  if (!el) return;
+  const d = el.dataset;
+  if (d.pick) { S.sel = { kind: 'bar', prop: d.pick, i: 0 }; return render(); }
+  const sb = selectedBar();
+  if (!sb) return;
+  const { prop, i } = sb, k = keysOf(prop);
+  if (d.unsave !== undefined) { e.stopPropagation(); savedCurves.splice(+d.unsave, 1); saveCurves(); return render(); }
+  if (d.nav) { S.sel = { kind: 'bar', prop, i: i + +d.nav }; return render(); }
+  if (d.curve !== undefined) { checkpoint(); k[i].ease = d.curve; delete k[i].curve; return render(); }
+  if (d.saved !== undefined) { checkpoint(); setCurve(k[i], savedCurves[+d.saved]); return render(); }
+  if (d.act === 'save') {
+    const bez = curveOf(k[i]).bez;
+    if (bez && !savedCurves.some((c) => sameBez(c, bez))) { savedCurves.push(bez); saveCurves(); }
+    return render();
+  }
+  if (d.act === 'all') {
+    checkpoint();
+    for (const key of k.slice(0, -1)) { key.ease = k[i].ease; if (k[i].curve) key.curve = [...k[i].curve]; else delete key.curve; }
+    return render();
+  }
+  if (d.act === 'reverse') {
+    checkpoint();
+    [k[i].v, k[i + 1].v] = [k[i + 1].v, k[i].v];
+    const bez = curveOf(k[i]).bez; // mirror the timing too, so ease in becomes ease out
+    if (bez) setCurve(k[i], [1 - bez[2], 1 - bez[3], 1 - bez[0], 1 - bez[1]]);
+    return render();
+  }
+  if (d.act === 'delete') removeBar(prop, i);
+});
+kp.addEventListener('pointerover', (e) => {
+  const t = e.target.closest('.tile');
+  hoverCurve = !t ? null : t.dataset.curve !== undefined ? CURVE[t.dataset.curve] : t.dataset.saved !== undefined ? { bez: savedCurves[+t.dataset.saved] } : null;
+});
+kp.addEventListener('pointerleave', () => { hoverCurve = null; });
+kp.addEventListener('pointerdown', (e) => {
+  const handle = e.target.closest('[data-handle]'), sb = selectedBar();
+  if (!handle || !sb) return;
+  e.preventDefault();
+  const svg = $('graph'), key = keysOf(sb.prop)[sb.i], n = handle.dataset.handle, bez = [...curveOf(key).bez];
+  checkpoint(); curveDrag = true;
+  const move = (ev) => {
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const cx = Math.round(clamp((loc.x - 30) / 240, 0, 1) * 100) / 100, cy = Math.round(clamp((160 - loc.y) / 100, -0.5, 1.5) * 100) / 100;
+    if (n === '1') { bez[0] = cx; bez[1] = cy; } else { bez[2] = cx; bez[3] = cy; }
+    key.ease = 'custom'; key.curve = [...bez];
+    const [x1, y1, x2, y2] = bez, set = (id, attrs) => Object.entries(attrs).forEach(([a, v]) => $(id).setAttribute(a, v));
+    set('gCurve', { d: bigCurveD({ bez }) });
+    set('gArm1', { x2: GX(x1), y2: GY(y1) }); set('gArm2', { x2: GX(x2), y2: GY(y2) });
+    set('gH1', { cx: GX(x1), cy: GY(y1) }); set('gH2', { cx: GX(x2), cy: GY(y2) });
+    render();
+  };
+  const up = () => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+    curveDrag = false; setCurve(key, bez); render();
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', up);
+});
+/** The dot under the big curve moves along the chosen (or hovered) curve on a loop. */
+function animateDot(now) {
+  const dot = document.querySelector('#kpanel .motion i'), sb = selectedBar();
+  if (dot && sb) {
+    const p = Math.min(1, (now % 1700) / 1300), width = dot.parentElement.clientWidth - 14;
+    dot.style.left = `${2 + shape(hoverCurve || curveOf(keysOf(sb.prop)[sb.i]), p) * width}px`;
+  }
+  requestAnimationFrame(animateDot);
+}
+requestAnimationFrame(animateDot);
+
+// ---------- Timeline ----------
+let pps = 80; // pixels per second
+const x = (t) => t * pps;
+const GRAPH_H = 124, GRAPH_PAD = 16;
+const frozenRange = {}; // keeps a graph's scale still while one of its keys is dragged
+
+function renderTimeline() {
+  const laneWidth = $('scroll').clientWidth - parseInt(getComputedStyle(document.documentElement).getPropertyValue('--head'));
+  pps = Math.max(20, (laneWidth - 14) / DUR);
+  const view = S.settings.view, graph = view === 'value' || view === 'speed';
+  let ticks = '';
+  for (let s = 0; s <= DUR; s++) {
+    ticks += `<div class="tick" style="left:${x(s)}px"><span>${fmtTime(s).slice(0, 5)}</span></div>`;
+    if (s < DUR) for (let q = 1; q < 4; q++) ticks += `<div class="tick minor" style="left:${x(s + q / 4)}px"></div>`;
+  }
+  let html = `<div class="row ruler"><div class="head">${fmtTime(S.t)}</div><div class="lane" data-scrub>${ticks}</div></div>
+    <div class="row track"><div class="head">${ICON.film}Video 1</div>
+      <div class="lane" data-scrub><div class="clip" style="width:${x(DUR)}px"><div class="clip-name">sunset-hills.mp4</div>
+      <div class="filmstrip" style="background-image:${filmstrip}"></div></div></div></div>`;
+  for (const p of PROPS) {
+    if (!keysOf(p.id).length) continue;
+    html += `<div class="row anim ${graph ? `graph ${view}` : ''}" style="--c:${p.c}"><div class="head"><i></i>${p.label}</div>
+      <div class="lane" data-scrub>${graph ? graphLane(p.id, view) : laneContent(p.id)}</div></div>`;
+  }
+  html += `<div class="playhead" style="left:calc(var(--head) + ${x(S.t)}px)"></div>`;
+  $('rows').innerHTML = html;
+}
+
+/** The curve drawn inside a bar: it rises or falls with the value, and its slope shows the speed. */
+function barShape(curve, from, to) {
+  const rising = to > from, pts = [];
+  for (let n = 0; n <= 40; n++) {
+    const s = shape(curve, n / 40);
+    pts.push(`${(n * 2.5).toFixed(1)},${(rising ? 86 - s * 72 : 14 + s * 72).toFixed(1)}`);
+  }
+  const line = `M${pts.join('L')}`;
+  return `<svg class="shape" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="fill" d="${line}L100,100L0,100Z"/><path class="line" d="${line}"/></svg>`;
+}
+
+function laneContent(prop) {
+  const k = keysOf(prop), sel = S.sel;
+  const selected = (kind, i) => sel && sel.kind === kind && sel.prop === prop && sel.i === i;
+  if (S.settings.view === 'diamonds' || k.length === 1) {
+    return k.map((key, i) => `<div class="diamond ${selected('key', i) ? 'sel' : ''}" data-kind="key" data-prop="${prop}" data-i="${i}"
+      style="left:${x(key.t)}px" title="${fmtVal(prop, key.v)}"></div>`).join('');
+  }
+  let out = '';
+  for (let i = 0; i < k.length - 1; i++) {
+    const a = k[i], b = k[i + 1], w = x(b.t) - x(a.t);
+    const steady = Math.round(a.v) === Math.round(b.v);
+    const label = steady ? fmtVal(prop, a.v) : `${fmtVal(prop, a.v)} → ${fmtVal(prop, b.v)}`;
+    out += `<div class="bar ${steady ? 'steady' : ''} ${selected('bar', i) ? 'sel' : ''}" data-kind="bar" data-prop="${prop}" data-i="${i}"
+      style="left:${x(a.t)}px;width:${w}px" title="${label} · ${curveOf(a).name}">
+      ${steady ? '' : barShape(curveOf(a), a.v, b.v)}
+      <span class="h l" data-edge="start"></span>
+      ${w > 100 ? `<span class="label">${label}</span>` : ''}
+      <span class="h r" data-edge="end"></span></div>`;
+  }
+  return out;
+}
+
+/** Samples a property across the clip: values, and how fast it changes at each point. */
+function sampleLane(prop) {
+  const N = Math.max(20, Math.ceil(x(DUR) / 3));
+  const ts = Array.from({ length: N + 1 }, (_, n) => (n / N) * DUR);
+  const vals = ts.map((t) => valueAt(prop, t));
+  const speeds = vals.map((v, n) => Math.abs((vals[Math.min(N, n + 1)] - vals[Math.max(0, n - 1)]) / (ts[Math.min(N, n + 1)] - ts[Math.max(0, n - 1)])));
+  return { N, ts, vals, speeds };
+}
+function valueRange(vals) {
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (hi - lo < 1e-6) { lo -= 10; hi += 10; }
+  const m = (hi - lo) * 0.08;
+  return { lo: lo - m, hi: hi + m };
+}
+function graphLane(prop, mode) {
+  const W = x(DUR), H = GRAPH_H, PAD = GRAPH_PAD, k = keysOf(prop), sel = S.sel;
+  const { N, ts, vals, speeds } = sampleLane(prop);
+  const range = frozenRange[prop] || valueRange(vals);
+  const maxSpeed = Math.max(...speeds.filter(Number.isFinite), 1e-6);
+  const yv = (v) => H - PAD - ((v - range.lo) / (range.hi - range.lo)) * (H - 2 * PAD);
+  const Y = mode === 'value' ? (n) => yv(vals[n]) : (n) => H - PAD - Math.min(1, speeds[n] / maxSpeed) * (H - 2 * PAD);
+  const pts = (from, to) => { const out = []; for (let n = from; n <= to; n++) out.push(`${(ts[n] * pps).toFixed(1)},${Y(n).toFixed(1)}`); return `M${out.join('L')}`; };
+  const all = pts(0, N);
+  let segs = '', hits = '';
+  for (let i = 0; i < k.length - 1; i++) {
+    const from = Math.floor((k[i].t / DUR) * N), to = Math.ceil((k[i + 1].t / DUR) * N), d = pts(from, to);
+    const isSel = sel && sel.prop === prop && ((sel.kind === 'bar' && sel.i === i));
+    segs += `<path class="g-seg ${isSel ? 'sel' : ''}" d="${d}"/>`;
+    hits += `<path class="g-hit" data-kind="bar" data-prop="${prop}" data-i="${i}" d="${d}"><title>${curveOf(k[i]).name}</title></path>`;
+  }
+  const keys = k.map((key, i) => {
+    const isSel = sel && sel.prop === prop && sel.kind === 'key' && sel.i === i;
+    const cy = mode === 'value' ? yv(key.v) : H - PAD;
+    return `<circle class="g-key ${isSel ? 'sel' : ''}" data-kind="gkey" data-prop="${prop}" data-i="${i}" cx="${x(key.t)}" cy="${cy}" r="5.5"><title>${fmtVal(prop, key.v)}</title></circle>`;
+  }).join('');
+  return `<svg class="graph-lane" width="${W}" height="${H}">
+    <path class="g-area" d="${all}L${W},${H - PAD}L0,${H - PAD}Z"/>
+    <path class="g-line" d="${all}"/>${segs}${hits}${keys}</svg>`;
+}
+
+// Pointer handling on the timeline
+$('rows').addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  const item = e.target.closest('[data-kind]');
+  if (item) return startItemDrag(e, item);
+  if (e.target.closest('[data-scrub]')) { S.sel = null; startScrub(e); }
+});
+$('rows').addEventListener('contextmenu', (e) => {
+  const bar = e.target.closest('[data-kind=bar]');
+  if (!bar) return;
+  e.preventDefault();
+  S.sel = { kind: 'bar', prop: bar.dataset.prop, i: +bar.dataset.i }; S.panel = 'keys'; render();
+});
+function startScrub(e) {
+  const left = e.target.closest('.row').querySelector('.lane').getBoundingClientRect().left;
+  S.playing = false;
+  const go = (ev) => { S.t = snap((ev.clientX - left) / pps); render(); };
+  go(e);
+  const up = () => { removeEventListener('pointermove', go); removeEventListener('pointerup', up); };
+  addEventListener('pointermove', go); addEventListener('pointerup', up);
+}
+function startItemDrag(e, item) {
+  e.preventDefault();
+  const prop = item.dataset.prop, i = +item.dataset.i, kind = item.dataset.kind;
+  const mode = kind === 'bar' ? e.target.dataset.edge || 'move' : kind;
+  const k = keysOf(prop), orig = k.map((key) => key.t), origV = k[i].v, n = k.length, x0 = e.clientX, y0 = e.clientY;
+  const lo = (j) => (j > 0 ? orig[j - 1] + FRAME : 0);
+  const hi = (j) => (j < n - 1 ? orig[j + 1] - FRAME : DUR);
+  const near = (t) => (Math.abs(x(t) - x(S.t)) < 7 ? snap(S.t) : snap(t)); // snaps to the playhead
+  const valueDrag = kind === 'gkey' && S.settings.view === 'value';
+  if (valueDrag) frozenRange[prop] = valueRange(sampleLane(prop).vals);
+  const range = frozenRange[prop];
+  let moved = false;
+  S.sel = { kind: kind === 'bar' ? 'bar' : 'key', prop, i };
+  S.panel = 'keys';
+  render();
+  const move = (ev) => {
+    const dx = ev.clientX - x0, dy = ev.clientY - y0, dt = dx / pps;
+    if (!moved && Math.hypot(dx, dy) < 3) return;
+    if (!moved) { checkpoint(); moved = true; document.body.style.cursor = mode === 'move' ? 'grabbing' : 'ew-resize'; }
+    if (mode === 'move') {
+      const d = clamp(near(orig[i] + dt) - orig[i], lo(i) - orig[i], hi(i + 1) - orig[i + 1]);
+      k[i].t = orig[i] + d; k[i + 1].t = orig[i + 1] + d;
+    } else {
+      const j = mode === 'end' ? i + 1 : i;
+      k[j].t = clamp(near(orig[j] + dt), lo(j), hi(j));
+    }
+    if (valueDrag) {
+      const perPx = (range.hi - range.lo) / (GRAPH_H - 2 * GRAPH_PAD);
+      k[i].v = Math.round(clamp(origV - dy * perPx, P[prop].min, P[prop].max));
+    }
+    render();
+  };
+  const up = () => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+    document.body.style.cursor = '';
+    delete frozenRange[prop];
+    if (!moved && kind !== 'bar') S.t = k[i].t;
+    render();
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', up);
+}
+
+// ---------- Transport and keyboard ----------
+let lastFrame = 0;
+function tick(now) {
+  if (!S.playing) return;
+  S.t += (now - lastFrame) / 1000; lastFrame = now;
+  if (S.t >= DUR) { S.t = DUR; S.playing = false; }
+  render();
+  if (S.playing) requestAnimationFrame(tick);
+}
+function togglePlay() {
+  S.playing = !S.playing;
+  if (S.playing) { if (S.t >= DUR) S.t = 0; lastFrame = performance.now(); requestAnimationFrame(tick); }
+  render();
+}
+const seek = (t) => { S.playing = false; S.t = snap(t); render(); };
+$('play').onclick = togglePlay;
+$('toStart').onclick = () => seek(0);
+$('toEnd').onclick = () => seek(DUR);
+$('stepBack').onclick = () => seek(S.t - FRAME);
+$('stepFwd').onclick = () => seek(S.t + FRAME);
+$('undo').onclick = () => restore(undoStack, redoStack);
+$('redo').onclick = () => restore(redoStack, undoStack);
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { S.sel = null; return render(); }
+  if (e.target.matches('input[type=number], select')) return;
+  const mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
+  if (mod && key === 'z') { e.preventDefault(); return e.shiftKey ? restore(redoStack, undoStack) : restore(undoStack, redoStack); }
+  if (mod && key === 'y') { e.preventDefault(); return restore(redoStack, undoStack); }
+  if (e.key === ' ') { e.preventDefault(); return togglePlay(); }
+  if (e.key === 'Home') return seek(0);
+  if (e.key === 'End') return seek(DUR);
+  if (e.target.matches('input[type=range]')) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); return seek(S.t - (e.shiftKey ? 1 : FRAME)); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); return seek(S.t + (e.shiftKey ? 1 : FRAME)); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel) {
+    e.preventDefault();
+    return S.sel.kind === 'bar' ? removeBar(S.sel.prop, S.sel.i) : removeKey(S.sel.prop, S.sel.i);
+  }
+});
+
+// ---------- Tabs and prototype settings ----------
+for (const b of document.querySelectorAll('[data-panel]')) b.onclick = () => { S.panel = b.dataset.panel; render(); };
+function saveSettings() { localStorage.setItem('kf-proto-v3', JSON.stringify(S.settings)); render(); }
+for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => { S.settings.view = b.dataset.view; saveSettings(); };
+$('autoSel').onchange = (e) => { S.settings.auto = e.target.value; saveSettings(); };
+$('example').onclick = () => {
+  checkpoint();
+  S.keys = {
+    scale: [{ t: 0.5, v: 100, ease: 'ease' }, { t: 3.5, v: 160, ease: 'ease' }, { t: 7, v: 160, ease: 'ease' }, { t: 9, v: 100, ease: 'expoIn' }],
+    x: [{ t: 3.5, v: 0, ease: 'backOut' }, { t: 7, v: -280, ease: 'ease' }],
+    rotation: [{ t: 5, v: 0, ease: 'elasticOut' }, { t: 8, v: 8, ease: 'ease' }],
+    opacity: [{ t: 0, v: 0, ease: '' }, { t: 1, v: 100, ease: '' }],
+  };
+  S.sel = null; render();
+};
+$('reset').onclick = () => {
+  checkpoint();
+  S.keys = {}; S.base = Object.fromEntries(PROPS.map((p) => [p.id, p.base]));
+  S.sel = null; S.t = 0; render();
+};
+
+// ---------- Render ----------
+function render() {
+  drawPreview();
+  updateVideoPanel();
+  $('videoPanel').style.display = S.panel === 'video' ? '' : 'none';
+  $('kpanel').style.display = S.panel === 'keys' ? '' : 'none';
+  for (const b of document.querySelectorAll('[data-panel]')) b.classList.toggle('selected', b.dataset.panel === S.panel);
+  const scrollTop = $('inspector').scrollTop;
+  renderKeyPanel();
+  $('inspector').scrollTop = scrollTop;
+  renderTimeline();
+  for (const b of document.querySelectorAll('[data-view]')) b.classList.toggle('on', b.dataset.view === S.settings.view);
+  $('autoSel').value = S.settings.auto;
+  $('time').textContent = `${fmtTime(S.t)} / ${fmtTime(DUR)}`;
+  $('play').innerHTML = S.playing ? ICON.pause : ICON.play;
+  $('undo').disabled = !undoStack.length;
+  $('redo').disabled = !redoStack.length;
+}
+buildVideoPanel();
+addEventListener('resize', render);
+render();
+</script>
+</body>
+</html>

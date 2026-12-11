@@ -1,0 +1,40 @@
+#define PI 3.1415926
+
+void NewCustomizeParameter() {
+    CreateRGBAInput(0,0,0,false);
+
+    NewFloatParam("uTime", 0.0);
+    NewFboTexture();
+}
+
+int Prepare(int outFrame_width, int outFrame_height, int outFrame_pitch) {
+    GLEffect blurEffect = GLEffect("5FCCB3C4-83CA-446A-ACCA-08BAE84893D4");
+    ivec2 size = ivec2(outFrame_width/2, outFrame_height/2);
+    Prepare(blurEffect, size.x, size.y, size.x*4);
+    return 0;
+}
+
+int Running(FilterData src_bg_data, FilterData src_fg_data, FilterData dst_data, 
+            int nOutWidth, int nOutHeight, int nOutPitch) {
+    float frameRate = GetFrameRate();
+    float currentTime = GetCurrentTime() / frameRate;
+    SetFloatParam("uTime", currentTime);
+    
+    // Apply blur effect
+    FilterData emptyOut;
+    GLEffect blurEffect = GLEffect("5FCCB3C4-83CA-446A-ACCA-08BAE84893D4");
+    float blurIntensity = PREFIX("Blur") / 50.0;
+    SET_PREFIX(blurEffect, "uIterations", 2);
+    SET_PREFIX(blurEffect, "uOffset", blurIntensity);
+    
+    ivec2 blurSize = ivec2(nOutWidth/2, nOutHeight/2);
+    Running(blurEffect, src_bg_data, src_fg_data, emptyOut, blurSize.x, blurSize.y, blurSize.x*4);
+    FilterData blurData = FilterData(GetDstFboTextureNum(blurEffect), nOutWidth, nOutHeight, nOutPitch);
+    
+    // Main effect
+    int nInputIndex = 0;
+    SetInputFilterData(nInputIndex, src_fg_data);
+    SetInputFilterData(nInputIndex, blurData);
+    
+    return DoEffect(dst_data);
+}

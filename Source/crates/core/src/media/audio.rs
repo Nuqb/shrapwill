@@ -167,6 +167,41 @@ fn voice_filter(name: &str) -> &'static str {
     }
 }
 
+/// One stretch of a file's sound, at 48,000 samples a second.
+pub(crate) struct Span {
+    /// The file as an FFmpeg input of its own.
+    pub input: Vec<String>,
+    /// Filters that start the stretch exactly and fill gaps in it with silence.
+    pub filter: String,
+}
+
+/// Seconds read before a stretch and thrown away again.
+const LEAD: f64 = 0.5;
+
+/// Reads `seconds` of `source` from `start`. Decoders lose sound right after a jump: an MP3
+/// frame needs the ones before it, and AAC in Matroska drops its first 1,024 samples. So the
+/// jump lands earlier, and the filter cuts to the moment asked for.
+pub(crate) fn span(source: &str, start: f64, seconds: f64) -> Span {
+    let from = (start - LEAD).max(0.);
+    let lead = start - from;
+    let mut input = strings(&["-threads", "2"]);
+    if from > 0. {
+        input.extend(strings(&["-ss", &from.to_string()]));
+    }
+    input.extend(strings(&[
+        "-t",
+        &(lead + seconds).to_string(),
+        "-i",
+        source,
+    ]));
+    Span {
+        input,
+        filter: format!(
+            "atrim=start={lead},asetpts=PTS-{lead}/TB,aresample=48000:async=1:first_pts=0"
+        ),
+    }
+}
+
 pub struct AudioRequest<'a> {
     pub ffmpeg: &'a Path,
     pub source: &'a Path,
@@ -205,7 +240,7 @@ pub fn cache_path(
     let metadata = fs::metadata(source).map_err(|e| e.to_string())?;
     let mut hash = DefaultHasher::new();
     (
-        "audio-v1",
+        "audio-v2",
         source,
         metadata.modified().ok(),
         metadata.len(),
@@ -222,26 +257,19 @@ pub fn cache_path(
 fn encode(r: &AudioRequest<'_>, chain: &str, dir: &Path) -> Result<(), String> {
     let temporary = dir.join("pending.flac");
     fs::write(dir.join(".preparing"), []).map_err(|e| e.to_string())?;
-    let args = strings(&[
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-y",
-        "-threads",
-        "2",
-        "-filter_threads",
-        "2",
-        "-ss",
-        &r.source_in.to_string(),
-        "-t",
-        &r.duration.to_string(),
-        "-i",
-        &r.source.to_string_lossy(),
+    let sound = span(&r.source.to_string_lossy(), r.source_in, r.duration);
+    let mut args = strings(&["-hide_banner", "-loglevel", "error", "-y"]);
+    args.extend(strings(&["-filter_threads", "2"]));
+    args.extend(sound.input);
+    args.extend(strings(&[
         "-map",
         "0:a:0",
         "-vn",
         "-af",
-        &format!("{chain},apad,atrim=duration={}", r.duration),
+        &format!(
+            "{},{chain},apad,atrim=duration={}",
+            sound.filter, r.duration
+        ),
         "-c:a",
         "flac",
         "-ar",
@@ -252,7 +280,7 @@ fn encode(r: &AudioRequest<'_>, chain: &str, dir: &Path) -> Result<(), String> {
         "pipe:1",
         "-nostats",
         &temporary.to_string_lossy(),
-    ]);
+    ]));
     let result = run_progress(r.ffmpeg, &args, r.cancel, r.duration, &|_| {})
         .and_then(|()| fs::rename(&temporary, dir.join("audio.flac")).map_err(|e| e.to_string()));
     let _ = fs::remove_file(dir.join(".preparing"));

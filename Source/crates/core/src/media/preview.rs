@@ -10,15 +10,22 @@ pub fn cache_key(asset: &MediaAsset, quality: u32) -> String {
     }
     format!("{:016x}", h.finish())
 }
-pub fn prepare(
-    ffmpeg: &Path,
+/// Holds the cache entry's lock while `body` fills it.
+fn with_entry<T>(
     cache: &Path,
-    mut a: MediaAsset,
+    a: &MediaAsset,
     quality: u32,
     cancel: &Cancel,
-    progress: &dyn Fn(f64),
-) -> Result<MediaAsset, String> {
-    let dir = cache.join(cache_key(&a, quality));
+    body: impl FnOnce(&Path) -> Result<T, String>,
+) -> Result<T, String> {
+    with_cache_dir(cache, cache.join(cache_key(a, quality)), cancel, body)
+}
+pub(crate) fn with_cache_dir<T>(
+    cache: &Path,
+    dir: PathBuf,
+    cancel: &Cancel,
+    body: impl FnOnce(&Path) -> Result<T, String>,
+) -> Result<T, String> {
     let lock = preparation_lock::entry_lock(&dir);
     let _guard = preparation_lock::acquire(&lock, cancel)?;
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -33,21 +40,37 @@ pub fn prepare(
     let _preparing = Preparing(preparing);
     // The marker is refreshed when the entry is used, making eviction independent of Windows access-time settings.
     let _ = fs::write(dir.join("last-used"), b"");
+    let result = body(&dir);
+    evict_cache(cache, std::slice::from_ref(&dir), 10 * 1024 * 1024 * 1024);
+    result
+}
+fn thumbnail(ffmpeg: &Path, dir: &Path, a: &mut MediaAsset, cancel: &Cancel) -> Result<(), String> {
     let input = Path::new(&a.path);
     if a.kind != "audio" {
-        let thumb = dir.join("thumbnail.jpg");
+        // Transparent media keeps its alpha in a PNG thumbnail.
+        let extension = if a.alpha_codec.is_some() {
+            "png"
+        } else {
+            "jpg"
+        };
+        let thumb = dir.join(format!("thumbnail.{extension}"));
         if !thumb.is_file() {
-            let temporary = dir.join("thumbnail.partial.jpg");
+            let temporary = dir.join(format!("thumbnail.partial.{extension}"));
             let mut args = strings(&["-hide_banner", "-loglevel", "error", "-y"]);
-            if a.kind == "video" {
-                args.extend(strings(&[
-                    "-ss",
-                    &format!("{}", (a.duration * 0.1).min(1.)),
-                ]));
+            let decoder = alpha_decoder(a);
+            if let Some(decoder) = decoder {
+                args.extend(strings(&["-c:v", decoder]));
+            }
+            let seek = format!("{}", (a.duration * 0.1).min(1.));
+            // Transparent WebM may lack a seek index: decode from the start, then skip.
+            if a.kind == "video" && decoder.is_none() {
+                args.extend(strings(&["-ss", &seek]));
+            }
+            args.extend(strings(&["-i", &input.to_string_lossy()]));
+            if a.kind == "video" && decoder.is_some() {
+                args.extend(strings(&["-ss", &seek]));
             }
             args.extend(strings(&[
-                "-i",
-                &input.to_string_lossy(),
                 "-frames:v",
                 "1",
                 "-vf",
@@ -65,7 +88,85 @@ pub fn prepare(
         }
         a.thumbnail_path = Some(thumb.to_string_lossy().into_owned());
     }
-    progress(0.05);
+    Ok(())
+}
+/// Shared inputs for preparing one asset's cache entry.
+pub struct Preparation<'a> {
+    pub ffmpeg: &'a Path,
+    /// Available for automatic playback preparation; forced rebuilds always re-encode.
+    pub remux_probe: Option<&'a Path>,
+    pub cache: &'a Path,
+    pub quality: u32,
+    pub cancel: &'a Cancel,
+    pub progress: &'a dyn Fn(f64),
+    /// Receives the asset whenever more of its timeline artwork is ready.
+    pub partial: &'a dyn Fn(&MediaAsset),
+}
+/// Thumbnail, filmstrip and waveform only, without transcoding a playback proxy.
+pub fn prepare_artwork(job: &Preparation, mut a: MediaAsset) -> Result<MediaAsset, String> {
+    let key = a.clone();
+    with_entry(job.cache, &key, job.quality, job.cancel, |dir| {
+        thumbnail(job.ffmpeg, dir, &mut a, job.cancel)?;
+        analysis::timeline_artwork(job, dir, &mut a, 0.05)
+    })?;
+    (job.progress)(1.);
+    Ok(a)
+}
+pub fn prepare(
+    ffmpeg: &Path,
+    cache: &Path,
+    a: MediaAsset,
+    quality: u32,
+    cancel: &Cancel,
+    progress: &dyn Fn(f64),
+) -> Result<MediaAsset, String> {
+    let job = Preparation {
+        ffmpeg,
+        remux_probe: None,
+        cache,
+        quality,
+        cancel,
+        progress,
+        partial: &|_| {},
+    };
+    prepare_with(&job, a)
+}
+/// Thumbnail, playback proxy when needed, then timeline artwork.
+pub fn prepare_with(job: &Preparation, mut a: MediaAsset) -> Result<MediaAsset, String> {
+    let (ffmpeg, cancel) = (job.ffmpeg, job.cancel);
+    let key = a.clone();
+    with_entry(job.cache, &key, job.quality, cancel, |dir| {
+        thumbnail(ffmpeg, dir, &mut a, cancel)?;
+        (job.progress)(0.05);
+        let direct = a.preview_path.as_deref() == Some(a.path.as_str());
+        if let Some(path) = remux::cached_or_create(job, dir, &a)? {
+            a.preview_path = Some(path.to_string_lossy().into_owned());
+        } else {
+            playback_proxy(ffmpeg, dir, &mut a, job.quality, cancel, job.progress)?;
+        }
+        analysis::timeline_artwork(job, dir, &mut a, if direct { 0.05 } else { 0.90 })
+    })?;
+    if managed_cache_size(job.cache) > 10 * 1024 * 1024 * 1024 {
+        if let Some(path) = a
+            .preview_path
+            .as_ref()
+            .filter(|path| path.as_str() != a.path)
+        {
+            let _ = fs::remove_file(path);
+        }
+        return Err("The preview cache is full. Choose a lower preview resolution or retry after the other media job finishes.".into());
+    }
+    (job.progress)(1.);
+    Ok(a)
+}
+fn playback_proxy(
+    ffmpeg: &Path,
+    dir: &Path,
+    a: &mut MediaAsset,
+    quality: u32,
+    cancel: &Cancel,
+    progress: &dyn Fn(f64),
+) -> Result<(), String> {
     if a.preview_path.as_deref() == Some(a.path.as_str()) {
         // Compatible originals are ready immediately; only derived artwork needs preparing.
     } else if a.kind == "image" {
@@ -107,9 +208,23 @@ pub fn prepare(
             } else {
                 "partial.mp4"
             });
-            let mut args = strings(&["-hide_banner", "-loglevel", "error", "-y", "-i", &a.path]);
+            let mut args = strings(&["-hide_banner", "-loglevel", "error", "-y"]);
+            if let Some(decoder) = alpha_decoder(a) {
+                args.extend(strings(&["-c:v", decoder]));
+            }
+            args.extend(strings(&["-i", &a.path]));
             if a.kind == "video" {
-                let filter=format!("scale={}:{}:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30,format=yuv420p",quality*16/9,quality);
+                let width = if a.width > 0 {
+                    (quality * 16 / 9).min(a.width).max(2)
+                } else {
+                    quality * 16 / 9
+                };
+                let height = if a.height > 0 {
+                    quality.min(a.height).max(2)
+                } else {
+                    quality
+                };
+                let filter=format!("scale={width}:{height}:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30,format=yuv420p");
                 args.extend(strings(&[
                     "-map", "0:v:0", "-map", "0:a:0?", "-vf", &filter, "-c:v", "libx264",
                     "-preset", "veryfast", "-crf", "24", "-threads", "2",
@@ -144,18 +259,5 @@ pub fn prepare(
         }
         a.preview_path = Some(preview.to_string_lossy().into_owned());
     }
-    analysis::waveform(ffmpeg, &dir, &mut a, cancel)?;
-    evict_cache(cache, std::slice::from_ref(&dir), 10 * 1024 * 1024 * 1024);
-    if managed_cache_size(cache) > 10 * 1024 * 1024 * 1024 {
-        if let Some(path) = a
-            .preview_path
-            .as_ref()
-            .filter(|path| path.as_str() != a.path)
-        {
-            let _ = fs::remove_file(path);
-        }
-        return Err("The preview cache is full. Choose a lower preview resolution or retry after the other media job finishes.".into());
-    }
-    progress(1.);
-    Ok(a)
+    Ok(())
 }

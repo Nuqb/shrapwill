@@ -1,6 +1,9 @@
 import { VideoTexture } from './VideoTexture';
 import { videoPhase } from './SequenceTiming';
+import { loadedFrame, scheduledTiming, textureFrame, type TextureClock } from './TextureTiming';
 import type { OriginalProgram } from './registry';
+import { textureUrls } from './TextureUrls';
+import { previewImage } from '../previewImage';
 
 type Specification = NonNullable<OriginalProgram['textures']>[number];
 type Payload = HTMLImageElement | HTMLCanvasElement | Float32Array | VideoTexture;
@@ -11,11 +14,6 @@ type Loaded = {
   error?: string;
   videos?: (VideoTexture | undefined)[];
 };
-const urls = import.meta.glob(['./assets/*', '!./assets/*.mp4'], {
-  eager: true,
-  query: '?url',
-  import: 'default',
-}) as Record<string, string>;
 const byteBudget = 64 * 1024 * 1024;
 
 async function decode(
@@ -29,27 +27,29 @@ async function decode(
     return [canvas];
   }
   if (specification.format === 'video') {
-    const video = await new VideoTexture(
-      (specification.browserFrames ?? []).map((name) => urls['./assets/' + name]),
-      options.changed,
-    ).load();
+    const frames = await textureUrls(specification.browserFrames ?? []);
+    const video = await new VideoTexture(frames, options.changed).load();
     return options.sampleVideos ? video.samples() : [video];
   }
-  return Promise.all(
-    specification.files.map(async (name) => {
-      const url = urls['./assets/' + name];
-      if (!url) throw Error('Missing original texture ' + name);
-      if (specification.format === 'rgba32f') {
-        const response = await fetch(url);
-        if (!response.ok) throw Error('Cannot read original LUT');
-        return new Float32Array(await response.arrayBuffer());
-      }
-      const image = new Image();
-      image.src = url;
-      await image.decode();
-      return image;
-    }),
-  );
+  // One pack lookup for the whole set, before any file is decoded.
+  const fileUrls = await textureUrls(specification.files);
+  const decodeFile = async (url: string) => {
+    if (specification.format === 'rgba32f') {
+      const response = await fetch(url);
+      if (!response.ok) throw Error('Cannot read original LUT');
+      return new Float32Array(await response.arrayBuffer());
+    }
+    const image = previewImage(url);
+    await image.decode();
+    return image;
+  };
+  const [firstUrl, ...remaining] = fileUrls;
+  if (!firstUrl) return [];
+  const first = await decodeFile(firstUrl);
+  if (first instanceof HTMLImageElement && byteSize(first) * fileUrls.length > byteBudget) {
+    return [await new VideoTexture(fileUrls, options.changed).load()];
+  }
+  return [first, ...(await Promise.all(remaining.map(decodeFile)))];
 }
 function byteSize(payload: Payload) {
   if (payload instanceof VideoTexture)
@@ -58,6 +58,19 @@ function byteSize(payload: Payload) {
   return payload instanceof Float32Array
     ? payload.byteLength
     : payload.naturalWidth * payload.naturalHeight * 4;
+}
+/** Progress handed to a video texture: its scheduled original frame, or the clip progress. */
+function videoProgress(specification: Specification, clock: TextureClock) {
+  if (specification.format !== 'video') {
+    const count = specification.files.length;
+    return (textureFrame(specification, count, clock) + 0.5) / count;
+  }
+  const count = specification.frameCount;
+  if (!count || !scheduledTiming(specification))
+    return videoPhase(specification, clock.progress, clock.duration);
+  // VideoTexture shows playback frame floor(progress * frames): aim at the frame's centre.
+  const frames = specification.browserFrames?.length ?? count;
+  return (loadedFrame(textureFrame(specification, count, clock), count, frames) + 0.5) / frames;
 }
 function release(gl: WebGL2RenderingContext, entry: Loaded) {
   for (const video of entry.videos ?? []) video?.dispose();
@@ -116,7 +129,7 @@ export class TextureInputs {
     this.cache.delete(candidate[0]);
     return true;
   }
-  ready(source: OriginalProgram, progress = 0, exact = true, duration = 1) {
+  ready(source: OriginalProgram, clock: TextureClock, exact = true) {
     if (!source.textures?.length) return true;
     let entry = this.cache.get(source.kind);
     if (!entry) {
@@ -133,7 +146,7 @@ export class TextureInputs {
       entry.ready &&
       (entry.videos ?? []).every(
         (video, index) =>
-          !video || video.ready(videoPhase(source.textures![index], progress, duration), exact),
+          !video || video.ready(videoProgress(source.textures![index], clock), exact),
       )
     );
   }
@@ -181,25 +194,22 @@ export class TextureInputs {
     }
     this.changed();
   }
-  bind(source: OriginalProgram, progress: number, timing = { duration: 1, fps: 30 }) {
+  bind(source: OriginalProgram, clock: TextureClock) {
     const entry = this.cache.get(source.kind);
     if (!entry) return;
     for (const [index, group] of entry.textures.entries()) {
-      let phase = Math.min(group.length - 1, Math.max(0, Math.floor(progress * group.length)));
-      if (source.textures?.[index].timing === 'lightning') {
-        let frame = Math.max(
-          0,
-          Math.floor(progress * timing.duration * timing.fps + 0.0001) -
-            Math.floor(0.25 * timing.duration * timing.fps + 0.0001),
-        );
-        if (timing.duration > 3) frame = Math.floor((frame * 75) / (timing.duration * timing.fps));
-        phase = frame % group.length;
-      }
+      const specification = source.textures![index];
+      // Sampled videos hold a few even samples of the original frames.
+      const original = specification.format === 'video' ? specification.frameCount : undefined;
+      const frame = textureFrame(specification, original ?? group.length, clock);
       this.gl.activeTexture(this.gl.TEXTURE2 + (source.sceneInputs ?? 2) + index);
-      this.gl.bindTexture(this.gl.TEXTURE_2D, group[phase]);
+      this.gl.bindTexture(
+        this.gl.TEXTURE_2D,
+        group[original ? loadedFrame(frame, original, group.length) : frame],
+      );
       const video = entry.videos?.[index];
       if (video) {
-        video.ready(videoPhase(source.textures![index], progress, timing.duration), false);
+        video.ready(videoProgress(specification, clock), false);
         const flip = this.gl.getParameter(this.gl.UNPACK_FLIP_Y_WEBGL);
         const colorspace = this.gl.getParameter(this.gl.UNPACK_COLORSPACE_CONVERSION_WEBGL);
         this.gl.pixelStorei(this.gl.UNPACK_FLIP_Y_WEBGL, true);

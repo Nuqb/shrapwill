@@ -14,6 +14,8 @@ pub(super) fn fixture() -> Editor {
         thumbnail_path: None,
         waveform: Default::default(),
         missing: false,
+        alpha_codec: None,
+        analysis: Default::default(),
     };
     let mid = a.id.clone();
     e.project.assets.push(a);

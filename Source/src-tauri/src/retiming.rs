@@ -1,5 +1,8 @@
 //! Materialize a source range outside the session lock, then commit atomically.
-use crate::{session::changed, state::AppState};
+use crate::{
+    session::changed_in,
+    state::{AppState, Workspace},
+};
 use cutline_core::{
     media::{
         self,
@@ -19,6 +22,7 @@ struct Context {
     session_id: String,
     id: String,
     ripple: bool,
+    workspace: Workspace,
 }
 struct SourceRange<'a> {
     asset: &'a MediaAsset,
@@ -36,25 +40,33 @@ pub(crate) fn apply(
     id: String,
     options: SpeedOptions,
     ripple: bool,
+    workspace: Workspace,
 ) -> Result<(), String> {
     options.validate()?;
     let state = app.state::<AppState>();
-    let context = Context::read(&state, id, ripple)?;
+    let context = Context::read(&state, id, ripple, workspace)?;
     let prepared = context.prepare(&state, &options)?;
     context.commit(app, &state, prepared)
 }
 impl Context {
-    fn read(state: &AppState, id: String, ripple: bool) -> Result<Self, String> {
+    fn read(
+        state: &AppState,
+        id: String,
+        ripple: bool,
+        workspace: Workspace,
+    ) -> Result<Self, String> {
         let session = state.session.lock().unwrap();
         if state.closing.load(Ordering::Acquire) {
             return Err("The editor is closing. Wait for Shrapwill to restart.".into());
         }
+        let editor = session.editor_in(workspace)?;
         Ok(Self {
-            project: session.editor.project.clone(),
-            revision: session.editor.revision,
-            session_id: session.updates.session_id.clone(),
+            project: editor.project.clone(),
+            revision: editor.revision,
+            session_id: session.session_id(workspace)?.to_string(),
             id,
             ripple,
+            workspace,
         })
     }
     fn source(&self) -> Result<SourceRange<'_>, String> {
@@ -117,9 +129,13 @@ impl Context {
         prepared: Prepared,
     ) -> Result<(), String> {
         let mut session = state.session.lock().unwrap();
-        if session.editor.revision != self.revision
-            || session.editor.project.id != self.project.id
-            || session.updates.session_id != self.session_id
+        let ws = self.workspace;
+        let current = session
+            .editor_in(ws)
+            .ok()
+            .map(|e| (e.revision, e.project.id.clone()));
+        if current != Some((self.revision, self.project.id.clone()))
+            || session.session_id(ws).ok() != Some(self.session_id.as_str())
             || state.closing.load(Ordering::Acquire)
         {
             let _ = std::fs::remove_dir_all(&prepared.destination);
@@ -127,7 +143,8 @@ impl Context {
                 "The project changed during speed processing. Retry your speed change.".into(),
             );
         }
-        if let Err(error) = session.editor.apply(Edit::Retime {
+        let editor = session.editor_mut(ws)?;
+        if let Err(error) = editor.apply(Edit::Retime {
             id: self.id,
             asset: prepared.asset,
             settings: Some(prepared.settings),
@@ -136,6 +153,6 @@ impl Context {
             let _ = std::fs::remove_dir_all(&prepared.destination);
             return Err(error);
         }
-        changed(app, &mut session)
+        changed_in(app, &mut session, ws)
     }
 }

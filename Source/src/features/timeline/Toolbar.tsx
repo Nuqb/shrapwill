@@ -1,12 +1,11 @@
-import { overlayMotion } from '../overlays/motion';
+import { CursorMenu, TextMenu } from './ToolMenus';
+import { ConnectedClipsIcon, ModeIcon } from './ModeIcon';
+import { CropTool } from './CropTool';
+import { dropdownMotion } from '../motion/expandCollapse';
 import {
-  MousePointer2,
   Scissors,
   Trash2,
   Link2,
-  Magnet,
-  BetweenVerticalStart,
-  ArrowRightToLine,
   Plus,
   ZoomIn,
   ZoomOut,
@@ -14,36 +13,37 @@ import {
   ChevronDown,
   SquareSplitHorizontal,
 } from 'lucide-react';
+import { useRef } from 'react';
 import { ToolButton } from '../../ShortcutUI';
+import { useDismiss } from '../fields/useDismiss';
 import { useTimeline } from './context';
+import { KeyframeViewMenu } from './keyframeLanes/KeyframeViewMenu';
 
 export function AddTrackMenu() {
   const { setTrackMenu, trackMenu, edit } = useTimeline();
+  // The toggle button sits inside this wrapper, so pressing it still toggles normally.
+  const wrapper = useRef<HTMLDivElement>(null);
+  useDismiss(trackMenu, [wrapper], () => setTrackMenu(false));
 
   return (
-    <div className="track-add">
+    <div className="track-add" ref={wrapper}>
       <ToolButton action="track_menu" onClick={() => setTrackMenu(!trackMenu)}>
         <Plus size={16} />
         <ChevronDown size={11} />
       </ToolButton>
       {trackMenu && (
-        <div ref={overlayMotion} className="small-menu">
-          <button
-            onClick={() => {
-              void edit({ type: 'add_track', kind: 'video' });
-              setTrackMenu(false);
-            }}
-          >
-            Add video track
-          </button>
-          <button
-            onClick={() => {
-              void edit({ type: 'add_track', kind: 'audio' });
-              setTrackMenu(false);
-            }}
-          >
-            Add audio track
-          </button>
+        <div ref={dropdownMotion} className="small-menu">
+          {(['video', 'audio', 'text'] as const).map((kind) => (
+            <button
+              key={kind}
+              onClick={() => {
+                void edit({ type: 'add_track', kind });
+                setTrackMenu(false);
+              }}
+            >
+              Add {kind} track
+            </button>
+          ))}
         </div>
       )}
     </div>
@@ -51,7 +51,7 @@ export function AddTrackMenu() {
 }
 
 export function TimelineZoom() {
-  const { changeZoom, zoom, minZoom, maxZoom } = useTimeline();
+  const { changeZoom, zoom, fitZoom, minZoom, maxZoom } = useTimeline();
 
   return (
     <div className="zoom-controls">
@@ -70,7 +70,7 @@ export function TimelineZoom() {
       <ToolButton action="zoom_in" onClick={() => changeZoom(zoom * 1.3)}>
         <ZoomIn size={16} />
       </ToolButton>
-      <ToolButton action="zoom_fit" onClick={() => changeZoom(minZoom)}>
+      <ToolButton action="zoom_fit" onClick={() => changeZoom(fitZoom)}>
         <Maximize size={15} />
       </ToolButton>
     </div>
@@ -83,14 +83,7 @@ export function EditTools() {
 
   return (
     <div className="tool-group">
-      <ToolButton
-        action="tool_select"
-        className={tool === 'select' ? 'active-tool' : ''}
-        aria-pressed={tool === 'select'}
-        onClick={() => onToolChange('select')}
-      >
-        <MousePointer2 size={17} />
-      </ToolButton>
+      <CursorMenu />
       <ToolButton
         action="tool_razor"
         className={tool === 'razor' ? 'active-tool' : ''}
@@ -100,6 +93,7 @@ export function EditTools() {
       >
         <Scissors size={17} />
       </ToolButton>
+      <TextMenu />
       <ToolButton action="split" onClick={split} disabled={!total}>
         <SquareSplitHorizontal size={17} />
       </ToolButton>
@@ -113,6 +107,7 @@ export function EditTools() {
       <ToolButton action="detach_audio" onClick={detach} disabled={selected.length !== 1}>
         <Link2 size={17} />
       </ToolButton>
+      <CropTool />
     </div>
   );
 }
@@ -128,16 +123,16 @@ export function TimelineModes() {
         aria-pressed={snap}
         onClick={() => onSnapChange(!snap)}
       >
-        <BetweenVerticalStart size={17} />
+        <ModeIcon mode="snap" enabled={snap} />
       </ToolButton>
       <ToolButton
         action="magnetic_timeline"
         className={project.magneticTimeline ? 'toggled magnetic-toggle' : 'magnetic-toggle'}
         aria-pressed={project.magneticTimeline}
         onClick={onMagneticChange}
-        description={`${project.magneticTimeline ? 'On' : 'Off'} · Close gaps on ${mainTrack?.name || 'the main video track'}. Linked audio follows. Other tracks stay in place.`}
+        description={`${project.magneticTimeline ? 'On' : 'Off'} · Close gaps on ${mainTrack?.name || 'the main video track'}. Linked audio follows. Other tracks stay in place unless Connected clips is on.`}
       >
-        <Magnet size={17} />
+        <ModeIcon mode="magnetic" enabled={project.magneticTimeline} />
       </ToolButton>
       <ToolButton
         action="auto_ripple"
@@ -146,24 +141,30 @@ export function TimelineModes() {
         onClick={() => void edit({ type: 'set_auto_ripple', enabled: !project.autoRipple })}
         description="Shift following clips when inserting, trimming or deleting. Locked tracks stay in place."
       >
-        <ArrowRightToLine size={17} />
+        <ModeIcon mode="ripple" enabled={!!project.autoRipple} />
       </ToolButton>
-      <AddTrackMenu />
+      <ToolButton
+        action="connected_clips"
+        className={project.connectedClips ? 'toggled' : ''}
+        aria-pressed={!!project.connectedClips}
+        onClick={() => void edit({ type: 'set_connected_clips', enabled: !project.connectedClips })}
+        description={`${project.connectedClips ? 'On' : 'Off'} · Clips on other tracks stay attached to the ${mainTrack?.name || 'main video track'} clip they sit over and move with it.`}
+      >
+        <ConnectedClipsIcon />
+      </ToolButton>
     </div>
   );
 }
 
 export function TimelineToolbar() {
-  const { project } = useTimeline();
-
   return (
     <div className="timeline-tools">
       <EditTools />
       <div className="divider-v" />
+      <AddTrackMenu />
+      <div className="timeline-tools-spacer" />
       <TimelineModes />
-      <div className="timeline-caption">
-        Timeline <span className="pill">{project.tracks.length} tracks</span>
-      </div>
+      <KeyframeViewMenu />
       <TimelineZoom />
     </div>
   );

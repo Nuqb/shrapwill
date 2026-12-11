@@ -1,3 +1,6 @@
+import { compareLabels } from '../../displayOrder';
+import type { KeyframeCursor } from './keyframes';
+import type { PropertyForm } from './InspectorFields';
 import type { ReactNode } from 'react';
 import type { AudioSettings, Clip, Properties } from '../../types';
 export type AudioPanelProps = {
@@ -9,6 +12,9 @@ export type AudioPanelProps = {
   onAudioChange: (patch: Partial<AudioSettings>, commit?: boolean) => void;
   onChange: (value: Properties) => void;
   onCommit: (value: Properties) => void;
+  /** Playhead for volume keyframes, and the keyed form they edit. */
+  cursor?: KeyframeCursor;
+  keyedForm?: PropertyForm;
 };
 export function AudioSelect({
   label,
@@ -34,11 +40,13 @@ export function AudioSelect({
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
       >
-        {Object.entries(options).map(([id, name]) => (
-          <option key={id} value={id}>
-            {name}
-          </option>
-        ))}
+        {Object.entries(options)
+          .sort(([, a], [, b]) => compareLabels(a, b))
+          .map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
       </select>
       {children}
     </label>

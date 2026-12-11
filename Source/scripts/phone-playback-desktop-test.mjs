@@ -76,7 +76,13 @@ await page.evaluate(async () => {
     const handler = window.__TAURI_INTERNALS__.transformCallback((e) => {
       const bench = window.__phoneBench;
       if (event === 'job') bench.jobs[e.payload.id] = e.payload;
-      else if (e.payload.project.assets.length)
+      else if (
+        (
+          e.payload.delta?.assets.upsert ??
+          e.payload.snapshot?.project.assets ??
+          e.payload.project?.assets
+        )?.length
+      )
         bench.firstAssetMs ??= performance.now() - bench.start;
     });
     await window.__TAURI_INTERNALS__.invoke('plugin:event|listen', {
@@ -88,10 +94,11 @@ await page.evaluate(async () => {
 });
 await page.evaluate(() => (window.__phoneBench.start = performance.now()));
 await call('import_media', { paths: [recording], quality: 720 });
-await expect(page.locator('.media-card')).toBeVisible();
+const thumbnail = page.getByTitle(`Preview ${path.basename(recording)}`, { exact: true });
+await expect(thumbnail).toBeVisible();
 let state = (await call('startup')).snapshot;
 expect(state.project.assets[0].previewPath).toBe(state.project.assets[0].path);
-const from = await page.locator('.media-image').boundingBox(),
+const from = await thumbnail.boundingBox(),
   lane = await page.locator('.track-row.video .track-lane').first().boundingBox();
 await page.mouse.move(from.x + 25, from.y + 25);
 await page.mouse.down();
@@ -129,7 +136,7 @@ await page.waitForFunction(
   {},
   { timeout: 10000 },
 );
-await page.locator('.media-image').click();
+await thumbnail.click();
 await expect(page.locator('.preview-panel .panel-heading')).toContainText('Source');
 await expect(page.locator('video[controls]')).toHaveCount(0);
 await expect(page.locator('.player-status .subtle')).toContainText(
@@ -158,6 +165,7 @@ const metrics = await page.evaluate(() => ({
   jobs: Object.values(window.__phoneBench.jobs).map((j) => ({ kind: j.kind, status: j.status })),
 }));
 const after = await fs.stat(recording);
+expect(Number.isFinite(metrics.firstAssetMs)).toBe(true);
 expect(after.size).toBe(before.size);
 expect(after.mtimeMs).toBe(before.mtimeMs);
 expect(errors).toEqual([]);

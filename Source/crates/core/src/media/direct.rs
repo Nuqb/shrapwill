@@ -38,6 +38,10 @@ pub(super) fn can_preview(value: &Value, extension: &str) -> bool {
     let Some(video) = video else {
         return ["mp3", "wav", "m4a", "mp4", "webm", "ogg", "opus"].contains(&extension);
     };
+    video_supported(video, extension)
+}
+
+pub(super) fn video_supported(video: &Value, extension: &str) -> bool {
     let width = video["width"].as_u64().unwrap_or(0);
     let height = video["height"].as_u64().unwrap_or(0);
     if width == 0 || height == 0 || width > 3840 || height > 3840 || width * height > 3840 * 2160 {

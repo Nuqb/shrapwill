@@ -63,6 +63,9 @@ class ArtRenderer {
   gl: WebGL2RenderingContext;
   program: WebGLProgram;
   scenes: WebGLTexture[];
+  textScene: number;
+  photoScene: number;
+  lastPhoto?: HTMLCanvasElement;
   color: { lut: WebGLTexture | null; lutKey: string };
   ported: PortedPass;
   originals: SourcePass;
@@ -89,6 +92,18 @@ class ArtRenderer {
     this.scenes = Array.from({ length: previewPhotoCount }, (_, index) =>
       texture(gl, artPhoto(index)),
     );
+    const text = document.createElement('canvas');
+    text.width = 128;
+    text.height = 72;
+    const ctx = text.getContext('2d')!;
+    ctx.fillStyle = 'white';
+    ctx.font = '24px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('ABCD', 64, 45);
+    this.textScene = this.scenes.length;
+    this.scenes.push(texture(gl, text));
+    this.photoScene = this.scenes.length;
+    this.scenes.push(texture(gl, text));
     this.color = { lut: gl.createTexture(), lutKey: '' };
     gl.viewport(0, 0, 128, 72);
   }
@@ -107,12 +122,23 @@ class ArtRenderer {
     bindPictureUniforms(gl, this.program, clip, frame);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
-  renderFrame(options: ArtFrame) {
+  renderFrame(options: ArtFrame, photo?: HTMLCanvasElement) {
     const { props = {}, kind, frame, duration } = options;
-    const scene = previewPhotoIndex(options.sampleKey ?? kind ?? 'Original');
+    if (photo && this.lastPhoto !== photo) {
+      const gl = this.gl;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.scenes[this.photoScene]);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, photo);
+      this.lastPhoto = photo;
+    }
+    const scene = photo
+      ? this.photoScene
+      : options.text
+        ? this.textScene
+        : previewPhotoIndex(options.sampleKey ?? kind ?? 'Original');
     const progress = frame / Math.max(1, Math.round(duration * 30));
     if (
-      !this.originals.ready({ ...defaults, ...props }) ||
+      !this.originals.ready({ ...defaults, ...props }, { elapsed: frame / 30, duration }) ||
       (kind && hasPortedShader(kind) && !this.ported.ready(kind, progress, true, duration))
     )
       return false;
@@ -140,14 +166,15 @@ type ArtFrame = {
   frame: number;
   duration: number;
   still?: boolean;
+  text?: boolean;
 };
-export function paintArt(canvas: HTMLCanvasElement, options: ArtFrame) {
+export function paintArt(canvas: HTMLCanvasElement, options: ArtFrame, photo?: HTMLCanvasElement) {
   if (!artScenesReady()) return false;
   const key = JSON.stringify(options);
   let picture = options.still ? cache.get(key) : undefined;
   if (!picture) {
     renderer ||= new ArtRenderer();
-    if (!renderer.renderFrame(options)) return false;
+    if (!renderer.renderFrame(options, photo)) return false;
     if (options.still) {
       picture = document.createElement('canvas');
       picture.width = 128;

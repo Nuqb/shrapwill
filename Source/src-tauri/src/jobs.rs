@@ -112,8 +112,13 @@ impl JobRunner {
         let _ = self.app.emit("job", event);
     }
 
+    /// Downloads wait on the network, not the processor, so they never hold a media slot.
+    fn uses_slot(&self) -> bool {
+        self.kind != "download"
+    }
+
     fn run(self, task: impl FnOnce(&tauri::AppHandle, &Cancel, &dyn Fn(f64)) -> JobResult) {
-        if !self.acquire_slot() {
+        if self.uses_slot() && !self.acquire_slot() {
             self.finish(Err("Cancelled".into()), 0.);
             return;
         }
@@ -122,7 +127,9 @@ impl JobRunner {
         };
         progress(0.);
         let result = task(&self.app, &self.cancel, &progress);
-        self.release_slot();
+        if self.uses_slot() {
+            self.release_slot();
+        }
         self.finish(result, 1.);
     }
 }

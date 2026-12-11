@@ -147,3 +147,238 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* A choice of one option, e.g. Settings › Timeline zoom anchor. */
+.appearance-settings h3 + .zoom-anchor-grid {
+  margin-top: 16px;
+}
+.zoom-anchor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.zoom-anchor-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 8px 8px 12px;
+  text-align: left;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.zoom-anchor-card:hover {
+  background: #2b2e38;
+  border-color: var(--accent-line);
+}
+.zoom-anchor-card[aria-checked='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.zoom-anchor-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 4px;
+  font-weight: 550;
+}
+.zoom-anchor-name > svg:first-child {
+  color: var(--muted);
+}
+.zoom-anchor-card[aria-checked='true'] .zoom-anchor-name > svg:first-child {
+  color: var(--accent);
+}
+.zoom-anchor-name small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+.zoom-anchor-check {
+  margin-left: auto;
+  color: var(--accent);
+}
+.zoom-anchor-detail {
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+/* Mini timeline: ruler, two clip rows and the point that zoom keeps in place. */
+.zoom-preview {
+  position: relative;
+  display: grid;
+  grid-template-rows: 10px 1fr 1fr;
+  gap: 5px;
+  height: 86px;
+  padding: 0 10px 8px;
+  background: #14161c;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.zoom-preview-ruler {
+  margin: 0 -10px;
+  background:
+    repeating-linear-gradient(90deg, #3a3f4b 0 1px, transparent 1px 14px) bottom / 100% 5px
+      no-repeat,
+    #1c1f27;
+}
+.zoom-preview-row {
+  display: flex;
+  gap: 4px;
+}
+.zoom-preview-row > span {
+  flex: 1;
+  border-radius: 3px;
+  background: #6b5a9c;
+  opacity: 0.85;
+}
+.zoom-preview-row:nth-child(2) > span:first-child {
+  flex: 0 0 42%;
+  background: #4a6fb0;
+}
+.zoom-preview-row:nth-child(3) > span {
+  margin-left: 20%;
+  background: #3f8a78;
+}
+.zoom-preview-anchor {
+  position: absolute;
+  inset: 0 auto 0 var(--zoom-anchor);
+  display: grid;
+  place-items: start center;
+  color: var(--text, #fff);
+}
+.zoom-preview-playhead .zoom-preview-anchor > span {
+  width: 2px;
+  height: 100%;
+  background: var(--accent);
+  position: relative;
+}
+.zoom-preview-playhead .zoom-preview-anchor > span::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -5px;
+  width: 12px;
+  height: 9px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+}
+.zoom-preview-pointer .zoom-preview-anchor {
+  place-items: center start;
+  filter: drop-shadow(0 1px 2px #000a);
+}
+.zoom-preview-pointer .zoom-preview-anchor svg {
+  fill: #fff;
+  color: #14161c;
+}
+.zoom-preview-row {
+  transform-origin: var(--zoom-anchor) center;
+}
+.zoom-preview-playhead {
+  --zoom-anchor: 58%;
+}
+.zoom-preview-pointer {
+  --zoom-anchor: 50%;
+}
+/* Hovering shows the clips stretching around the point that stays put. */
+.zoom-anchor-card:hover .zoom-preview-row {
+  animation: zoom-anchor-stretch 1.8s ease-in-out infinite;
+}
+@keyframes zoom-anchor-stretch {
+  50% {
+    transform: scaleX(1.45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zoom-anchor-card .zoom-preview-row {
+    animation: none !important;
+  }
+}
+@media (max-width: 650px) {
+  .zoom-anchor-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* Captions & speech */
+.caption-settings {
+  display: grid;
+  gap: 18px;
+}
+.speech-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 12px;
+}
+.speech-field {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.speech-field > span {
+  font-size: 11px;
+  color: #aab6c9;
+}
+.speech-input {
+  height: 38px;
+  padding: 0 12px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+}
+.speech-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.speech-key .speech-input {
+  flex: 1;
+  min-width: 0;
+}
+.speech-key button {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.speech-key-saved {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.caption-settings p.speech-note {
+  margin: -6px 0 0;
+  font-size: 12px;
+}
+.speech-status {
+  display: grid;
+  gap: 8px;
+  margin-top: -8px;
+}
+.speech-download {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.speech-download span {
+  flex: 1;
+}
+.speech-download progress {
+  width: 110px;
+}
+.caption-settings .speech-link {
+  justify-self: start;
+  padding: 0;
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.caption-settings .speech-link:hover {
+  background: none;
+  color: var(--text);
+}

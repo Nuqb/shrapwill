@@ -1,33 +1,120 @@
-// Direction guides stay visible while the picture demonstrates the actual curve.
-const guides: Record<string, string> = {
-  'fade in': 'M29 48H67 M29 48V22 M33 44H71 M33 44V18',
-  'fade out': 'M29 18V48H67 M33 22V44H71',
-  pause: 'M17 32H36 M31 27L36 32 31 37 M46 24V40 M53 24V40 M63 32H83 M78 27L83 32 78 37',
-  'slide right': 'M8 32H29 M24 27L29 32 24 37',
-  'slide left': 'M92 32H71 M76 27L71 32 76 37',
-  'slide up': 'M50 58V47 M45 52L50 47 55 52',
-  'slide down': 'M50 6V17 M45 12L50 17 55 12',
-  'vortex in':
-    'M35 13C47 2 67 7 69 19 M63 15L69 19 72 12 M78 25C90 37 78 51 65 50 M69 44L65 50 73 54 M57 55C41 65 27 53 28 43 M23 47L28 43 33 49 M22 37C10 25 20 13 31 16 M26 10L31 16 24 21',
-  'vortex out':
-    'M69 19C67 7 47 2 35 13 M35 6V13H42 M65 50C78 51 90 37 78 25 M85 25H78V32 M28 43C27 53 41 65 57 55 M57 62V55H50 M31 16C20 13 10 25 22 37 M15 37H22V30',
-  'zoom in':
-    'M25 16H75V48H25Z M32 23L23 14 M23 21V14H30 M68 23L77 14 M70 14H77V21 M32 41L23 50 M23 43V50H30 M68 41L77 50 M70 50H77V43',
-  'zoom out':
-    'M25 16H75V48H25Z M23 14L35 26 M28 26H35V19 M77 14L65 26 M65 19V26H72 M23 50L35 38 M28 38H35V45 M77 50L65 38 M65 45V38H72',
-};
+import type { ReactNode, Ref } from 'react';
 
-export function KeyframeArt({ name }: { name: string }) {
+const line = '#a1a9ae';
+const fill = '#373f44';
+
+function Frame({ transform, outline = true }: { transform?: string; outline?: boolean }) {
+  return (
+    <rect
+      x="-24"
+      y="-16"
+      width="48"
+      height="32"
+      transform={transform}
+      fill={fill}
+      stroke={outline ? line : 'none'}
+      strokeWidth="1.3"
+    />
+  );
+}
+
+// A dotted tail keeps the arrow readable beside the destination frame.
+function Arrow({ transform }: { transform: string }) {
+  return (
+    <g transform={transform} fill="none" stroke={line} strokeWidth="2.4">
+      <path d="M0 0h11" strokeDasharray="2.5 3" />
+      <path d="M12 0h12m-6-6 6 6-6 6" />
+    </g>
+  );
+}
+
+function Spiral({ outward }: { outward: boolean }) {
   return (
     <g
-      className="keyframe-direction-guide"
+      transform={outward ? 'translate(100 0) scale(-1 1)' : undefined}
       fill="none"
-      stroke="#b6c0c7"
+      stroke={line}
       strokeWidth="1.3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
     >
-      <path d={guides[name.toLowerCase()] ?? guides.pause} />
+      {[0, 90, 180, 270].map((angle) => (
+        <path
+          key={angle}
+          transform={`rotate(${angle} 50 32)`}
+          d="M37 9c8-8 20-5 20 4m-3-3 3 3 3-3"
+        />
+      ))}
     </g>
+  );
+}
+
+function ZoomCorners({ inward }: { inward: boolean }) {
+  return (
+    <g fill="none" stroke={line} strokeWidth="1.7">
+      {['scale(1 1)', 'scale(-1 1)', 'scale(1 -1)', 'scale(-1 -1)'].map((scale) => (
+        <g key={scale} transform={'translate(50 32) ' + scale}>
+          <path d="M-34-23l6 4" strokeDasharray="2 2" />
+          <path d={inward ? 'M-28-19l12 9m-7 0h7v-7' : 'M-16-10l-12-9m7 0h-7v7'} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+const tiltedFrame = (
+  <g transform="rotate(-16)">
+    <Frame transform="scale(.5)" />
+    <rect x="-4" y="-3" width="8" height="6" fill="none" stroke={line} />
+  </g>
+);
+const zoomFrame = <Frame transform="scale(.56 .48)" />;
+const icons: Record<string, { guide: ReactNode; picture: ReactNode }> = {
+  'fade in': {
+    guide: <path d="M24 20v33h48" fill="none" stroke="#41494e" strokeWidth="2.6" />,
+    picture: <Frame transform="translate(3 -2)" />,
+  },
+  'fade out': {
+    guide: <path d="M24 20v33h48" fill="none" stroke={line} strokeWidth="2.6" />,
+    picture: <Frame transform="translate(3 -2)" outline={false} />,
+  },
+  pause: {
+    guide: (
+      <>
+        <Arrow transform="translate(5 32)" />
+        <Arrow transform="translate(65 32)" />
+      </>
+    ),
+    picture: <path d="M-5-10v20M5-10v20" stroke={line} strokeWidth="3" />,
+  },
+  'slide right': {
+    guide: <Arrow transform="translate(8 32)" />,
+    picture: <Frame transform="translate(16 0)" />,
+  },
+  'slide left': {
+    guide: <Arrow transform="translate(92 32) rotate(180)" />,
+    picture: <Frame transform="translate(-16 0)" />,
+  },
+  'slide up': {
+    guide: <Arrow transform="translate(50 57) rotate(-90) scale(.66)" />,
+    picture: <Frame transform="translate(0 -9) scale(.94)" />,
+  },
+  'slide down': {
+    guide: <Arrow transform="translate(50 7) rotate(90) scale(.66)" />,
+    picture: <Frame transform="translate(0 9) scale(.94)" />,
+  },
+  'vortex in': { guide: <Spiral outward={false} />, picture: tiltedFrame },
+  'vortex out': { guide: <Spiral outward />, picture: tiltedFrame },
+  'zoom in': { guide: <ZoomCorners inward />, picture: zoomFrame },
+  'zoom out': { guide: <ZoomCorners inward={false} />, picture: zoomFrame },
+};
+
+export function KeyframeArt({ name, picture }: { name: string; picture: Ref<SVGGElement> }) {
+  const icon = icons[name.toLowerCase()];
+  return (
+    <>
+      <g className="keyframe-direction-guide">{icon?.guide}</g>
+      <g ref={picture} className="keyframe-moving-picture" transform="translate(50 32)">
+        {icon?.picture ?? <Frame />}
+      </g>
+    </>
   );
 }

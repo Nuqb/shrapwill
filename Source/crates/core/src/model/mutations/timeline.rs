@@ -8,6 +8,12 @@ pub(super) fn apply(p: &mut Project, edit: Edit) -> Result<(), String> {
         } => move_clips(p, ids, delta, target_track),
         Edit::Trim { id, edge, frame } => trim(p, id, edge, frame),
         Edit::Split { ids, frame } => split(p, ids, frame),
+        Edit::TrimToPlayhead {
+            ids,
+            edge,
+            frame,
+            ripple,
+        } => trim_to_playhead(p, ids, &edge, frame, ripple),
         _ => unreachable!("edit routed to the wrong mutation group"),
     }
 }
@@ -47,9 +53,23 @@ fn move_clips(
                 .iter()
                 .find(|t| t.id == target)
                 .ok_or("Track not found.")?;
-            if dest.locked || dest.kind != kind {
+            let moving_titles = kind != "audio"
+                && dest.kind != "audio"
+                && p.tracks
+                    .iter()
+                    .find(|track| track.id == source)
+                    .is_some_and(|track| {
+                        track
+                            .clips
+                            .iter()
+                            .filter(|c| ids.contains(&c.id))
+                            .all(|c| c.title.is_some())
+                    });
+            if dest.locked || dest.kind != kind && !moving_titles {
                 return Err("Choose an unlocked track of the same type.".into());
             }
+            let default = dest.text_default.clone();
+            let fps = p.fps.fps();
             let ti = p.tracks.iter().position(|t| t.id == source).unwrap();
             let mut moved = vec![];
             p.tracks[ti].clips.retain(|c| {
@@ -60,6 +80,11 @@ fn move_clips(
                     true
                 }
             });
+            if let Some(preset) = default.as_deref() {
+                for clip in &mut moved {
+                    super::text_defaults::adopt(clip, preset, fps);
+                }
+            }
             p.tracks
                 .iter_mut()
                 .find(|t| t.id == target)
@@ -89,10 +114,10 @@ fn trim(p: &mut Project, id: String, edge: String, frame: i64) -> Result<(), Str
         .filter(|(_, c)| selected.contains(&c.id))
     {
         if edge == "left" {
-            delta = delta
-                .max(-p.fps.frames(c.source_in))
-                .max(-c.start)
-                .min(c.duration - 1)
+            delta = delta.max(-c.start).min(c.duration - 1);
+            if c.title.is_none() {
+                delta = delta.max(-p.fps.frames(c.source_in));
+            }
         } else {
             delta = delta.max(1 - c.duration);
             if let Some(a) = c
@@ -113,7 +138,18 @@ fn trim(p: &mut Project, id: String, edge: String, frame: i64) -> Result<(), Str
                 if edge == "left" {
                     c.start += delta;
                     c.duration -= delta;
-                    c.source_in = (c.source_in + p.fps.seconds(delta)).max(0.)
+                    c.source_in = (c.source_in + p.fps.seconds(delta)).max(0.);
+                    if let Some(range) = &mut c.props.effect_range {
+                        for edge in range {
+                            *edge = edge.saturating_sub(delta);
+                        }
+                    }
+                    if let Some(mask) = &mut c.props.mask {
+                        mask.shift(p.fps.seconds(delta));
+                    }
+                    if let Some(keys) = &mut c.props.keyframes {
+                        keys.shift(p.fps.seconds(delta));
+                    }
                 } else {
                     c.duration += delta
                 }
@@ -142,6 +178,17 @@ fn split(p: &mut Project, ids: Vec<String>, frame: i64) -> Result<(), String> {
                 r.start = frame;
                 r.duration = c.start + c.duration - frame;
                 r.source_in += p.fps.seconds(frame - c.start);
+                if let Some(range) = &mut r.props.effect_range {
+                    for edge in range {
+                        *edge = edge.saturating_sub(frame - c.start);
+                    }
+                }
+                if let Some(mask) = &mut r.props.mask {
+                    mask.shift(p.fps.seconds(frame - c.start));
+                }
+                if let Some(keys) = &mut r.props.keyframes {
+                    keys.shift(p.fps.seconds(frame - c.start));
+                }
                 r.transition = None;
                 r.link = c
                     .link
@@ -158,4 +205,45 @@ fn split(p: &mut Project, ids: Vec<String>, frame: i64) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+fn clip_ids(p: &Project) -> std::collections::HashSet<String> {
+    p.tracks
+        .iter()
+        .flat_map(|t| &t.clips)
+        .map(|c| c.id.clone())
+        .collect()
+}
+
+/// Splits the clips the playhead crosses and removes the piece before (`left`) or
+/// after (`right`) it. Linked partners the playhead does not cross are left alone.
+fn trim_to_playhead(
+    p: &mut Project,
+    ids: Vec<String>,
+    edge: &str,
+    frame: i64,
+    ripple: bool,
+) -> Result<(), String> {
+    if edge != "left" && edge != "right" {
+        return Err("Choose the start or end of the clip to trim.".into());
+    }
+    let linked = linked_ids(p, &ids);
+    let crossing: Vec<String> = p
+        .tracks
+        .iter()
+        .flat_map(|t| &t.clips)
+        .filter(|c| linked.contains(&c.id) && frame > c.start && frame < c.start + c.duration)
+        .map(|c| c.id.clone())
+        .collect();
+    if crossing.is_empty() {
+        return Err("Place the playhead inside a clip to trim it.".into());
+    }
+    let before = clip_ids(p);
+    split(p, crossing.clone(), frame)?;
+    let removed: Vec<String> = if edge == "left" {
+        crossing
+    } else {
+        clip_ids(p).difference(&before).cloned().collect()
+    };
+    super::links::remove_clips(p, &removed, ripple)
 }

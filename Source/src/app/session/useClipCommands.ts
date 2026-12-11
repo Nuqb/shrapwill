@@ -1,9 +1,11 @@
 import { useCallback } from 'react';
 import type { EditorState } from '../state/useEditorState';
 import type { useEditingCommands } from './useEditingCommands';
+import { rightPiecesAfterSplit } from './splitSelection';
 type ClipContext = EditorState & ReturnType<typeof useEditingCommands>;
-function splitOperation(ctx: ClipContext) {
-  const { setPlaying, ref, edit } = ctx;
+/** Splits at the playhead; `right` then selects the pieces after the cut. */
+async function splitOperation(ctx: ClipContext, select: 'left' | 'right') {
+  const { setPlaying, ref, edit, selectClips } = ctx;
   const { snap, selected, frame } = ref.current;
   const ids = selected.length
     ? selected
@@ -13,7 +15,9 @@ function splitOperation(ctx: ClipContext) {
           t.clips.filter((c) => frame > c.start && frame < c.start + c.duration).map((c) => c.id),
         );
   setPlaying(false);
-  void edit({ type: 'split', ids, frame });
+  const before = snap;
+  const after = await edit({ type: 'split', ids, frame });
+  if (select === 'right' && after) selectClips(rightPiecesAfterSplit(before, after, ids, frame));
 }
 function removeOperation(ctx: ClipContext, ripple: boolean) {
   const { setPlaying, ref, edit } = ctx;
@@ -31,8 +35,9 @@ function detachOperation(ctx: ClipContext) {
 }
 export function useClipCommands(ctx: ClipContext) {
   const { edit } = ctx;
-  const split = useCallback(() => splitOperation(ctx), [edit]);
+  const split = useCallback(() => void splitOperation(ctx, 'left'), [edit]);
+  const splitSelectRight = useCallback(() => void splitOperation(ctx, 'right'), [edit]);
   const remove = useCallback((ripple: boolean) => removeOperation(ctx, ripple), [edit]);
   const detach = useCallback(() => detachOperation(ctx), [edit]);
-  return { split, remove, detach };
+  return { split, splitSelectRight, remove, detach };
 }

@@ -6,7 +6,12 @@ export function usePreviewPreparation(ctx: EditorState) {
   const ensureMedia = useCallback(
     (ids: string[], forceProxy = false) => {
       for (const [jobId, mediaIds] of previewJobs.current) {
-        if (!mediaIds.some((id) => ids.includes(id))) {
+        if (
+          !mediaIds.some((id) => ids.includes(id)) &&
+          mediaIds.some((id) =>
+            ref.current.snap.project.assets.some((asset) => asset.id === id && !asset.previewPath),
+          )
+        ) {
           void call('cancel_job', { id: jobId });
         }
       }
@@ -20,9 +25,16 @@ export function usePreviewPreparation(ctx: EditorState) {
       void call<string>(forceProxy ? 'prepare_compatible_preview' : 'prepare_preview', {
         quality,
         mediaIds: needed,
+        skipImporting: !forceProxy,
       })
-        .then((id) => previewJobs.current.set(id, needed))
-        .catch((e) => notify(String(e)));
+        .then((id) => {
+          if (id) previewJobs.current.set(id, needed);
+          else needed.forEach((asset) => previewPending.current.delete(asset));
+        })
+        .catch((e) => {
+          needed.forEach((asset) => previewPending.current.delete(asset));
+          notify(String(e));
+        });
     },
     [quality, notify],
   );

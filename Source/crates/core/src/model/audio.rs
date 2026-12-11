@@ -1,5 +1,13 @@
 use serde::{Deserialize, Serialize};
 
+/// Automatic volume changes for one clip: `[clip-local seconds, dB]` keys
+/// added on top of its current volume. Empty keys only turn Auto normalize off.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ClipLevel {
+    pub id: String,
+    pub keys: Vec<[f64; 2]>,
+}
+
 /// Local DSP settings. Neutral defaults preserve version-one projects.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]

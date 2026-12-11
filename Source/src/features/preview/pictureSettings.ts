@@ -10,10 +10,34 @@ export function effectivePictureSettings<T extends Pick<Properties, 'grade' | 'v
     p.x = 0;
     p.y = 0;
     p.scale = 1;
+    p.scaleY = undefined;
+    p.anchorX = 0;
+    p.anchorY = 0;
+    p.cornerRadius = 0;
     p.rotation = 0;
-    p.video = { ...p.video, heightScale: 1, flipHorizontal: false, flipVertical: false };
+    p.video = {
+      ...p.video,
+      heightScale: 1,
+      flipHorizontal: false,
+      flipVertical: false,
+      pathCurve: false,
+      motionBlurEnabled: false,
+    };
+    if (p.keyframes)
+      p.keyframes = {
+        opacity: p.keyframes.opacity,
+        gainDb: p.keyframes.gainDb,
+        effectSpeed: p.keyframes.effectSpeed,
+        effectPower: p.keyframes.effectPower,
+        effectGradual: p.keyframes.effectGradual,
+        effectStrength: p.keyframes.effectStrength,
+      };
   }
-  if (p.video?.compositingEnabled === false) p.opacity = 1;
+  if (p.video?.compositingEnabled === false) {
+    p.opacity = 1;
+    p.blendMode = '';
+    if (p.keyframes) p.keyframes = { ...p.keyframes, opacity: undefined };
+  }
   const enabled = (key: string) => g.enabled?.[key] !== false;
   if (!enabled('LUT')) p.originalFilter = '';
   if (!enabled('Color')) {

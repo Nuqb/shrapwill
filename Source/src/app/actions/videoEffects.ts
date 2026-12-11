@@ -1,5 +1,61 @@
 import type { ActionContext } from './types';
 import type { VideoEffectPreset } from '../../features/library/videoEffects';
+import type { Clip } from '../../types';
+
+export function videoEffectEdit(clip: Clip, effect: VideoEffectPreset, strength: number) {
+  const {
+    mosaic,
+    rgbSplit,
+    shake,
+    mirror,
+    wave,
+    vignette,
+    scanlines,
+    effectStyle,
+    effectAmount,
+    originalEffect,
+  } = effect;
+  return {
+    type: 'properties' as const,
+    id: clip.id,
+    props: {
+      ...clip.props,
+      mosaic,
+      rgbSplit,
+      shake,
+      mirror,
+      wave,
+      vignette,
+      scanlines,
+      effectStyle,
+      effectAmount,
+      originalEffect,
+      effectKnobs: undefined,
+      letterboxCurves: undefined,
+      effectSpeed: undefined,
+      effectPower: undefined,
+      effectGradual: undefined,
+      effectRgb: undefined,
+      effectBlur: undefined,
+      effectMask: undefined,
+      effectDisabled: undefined,
+      effectLoop: undefined,
+      effectDirection: undefined,
+      transparentEffectEdges: undefined,
+      effectRange: undefined,
+      keyframes: clip.props.keyframes
+        ? {
+            ...clip.props.keyframes,
+            effectSpeed: undefined,
+            effectPower: undefined,
+            effectGradual: undefined,
+            effectStrength: undefined,
+          }
+        : undefined,
+      effectStrength: strength,
+    },
+  };
+}
 
 export function applyVideoEffect(ctx: ActionContext, effect: VideoEffectPreset) {
   const { selectedClip, selectedTrack, notify, edit, setSource } = ctx;
@@ -8,14 +64,5 @@ export function applyVideoEffect(ctx: ActionContext, effect: VideoEffectPreset) 
     return;
   }
   setSource(null);
-  const { name: _name, category: _category, description: _description, ...settings } = effect;
-  void edit({
-    type: 'properties',
-    id: selectedClip.id,
-    props: {
-      ...selectedClip.props,
-      ...settings,
-      effectStrength: ctx.presetTuning.effectStrength,
-    },
-  });
+  void edit(videoEffectEdit(selectedClip, effect, ctx.presetTuning.effectStrength));
 }

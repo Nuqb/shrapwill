@@ -1,20 +1,24 @@
 use super::*;
+pub(super) fn streams(ffprobe: &Path, path: &Path, cancel: &Cancel) -> Result<Value, String> {
+    let mut args = strings(&[
+        "-v",
+        "error",
+        "-show_streams",
+        "-show_format",
+        "-of",
+        "json",
+    ]);
+    args.push(path.to_string_lossy().into_owned());
+    serde_json::from_slice(&capture(ffprobe, &args, cancel, 1024 * 1024)?)
+        .map_err(|e| e.to_string())
+}
+
 pub fn probe(ffprobe: &Path, path: &Path, cancel: &Cancel) -> Result<MediaAsset, String> {
     if !path.is_file() {
         return Err("The selected media file could not be found.".into());
     }
     let path = clean_path(&fs::canonicalize(path).map_err(|e| e.to_string())?);
-    let args = vec![
-        "-v".into(),
-        "error".into(),
-        "-show_streams".into(),
-        "-show_format".into(),
-        "-of".into(),
-        "json".into(),
-        path.to_string_lossy().into_owned(),
-    ];
-    let value: Value = serde_json::from_slice(&capture(ffprobe, &args, cancel, 1024 * 1024)?)
-        .map_err(|e| e.to_string())?;
+    let value = streams(ffprobe, &path, cancel)?;
     let streams = value["streams"]
         .as_array()
         .ok_or("No media streams were found.")?;
@@ -68,5 +72,34 @@ pub fn probe(ffprobe: &Path, path: &Path, cancel: &Cancel) -> Result<MediaAsset,
         thumbnail_path: None,
         waveform: Default::default(),
         missing: false,
+        alpha_codec: video.and_then(|v| alpha_codec(v, is_image)),
+        analysis: Default::default(),
     })
+}
+
+/// FFmpeg's built-in VP8/VP9 decoders discard WebM alpha (and reject some alpha
+/// streams outright); libvpx decodes both layers.
+pub fn alpha_decoder(asset: &MediaAsset) -> Option<&'static str> {
+    match asset.alpha_codec.as_deref()? {
+        "vp8" => Some("libvpx"),
+        "vp9" => Some("libvpx-vp9"),
+        _ => None,
+    }
+}
+
+/// WebM stores VP8/VP9 alpha as side data that FFmpeg's native decoders ignore,
+/// so it is recognized from the container tag; stills report an alpha pixel format.
+pub(crate) fn alpha_codec(video: &Value, is_image: bool) -> Option<String> {
+    let codec = video["codec_name"].as_str().unwrap_or("");
+    let tagged = video["tags"]["alpha_mode"] == "1" || video["tags"]["ALPHA_MODE"] == "1";
+    if tagged && ["vp8", "vp9"].contains(&codec) {
+        return Some(codec.into());
+    }
+    let format = video["pix_fmt"].as_str().unwrap_or("");
+    let transparent_format = ["rgba", "bgra", "argb", "abgr", "ya8", "ya16", "pal8"]
+        .iter()
+        .any(|prefix| format.starts_with(prefix))
+        || format.starts_with("yuva")
+        || format.starts_with("gbrap");
+    (is_image && transparent_format).then(|| "image".into())
 }

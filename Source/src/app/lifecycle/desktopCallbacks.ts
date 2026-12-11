@@ -1,6 +1,7 @@
 import { call } from '../../services/desktop/client';
 import type { DesktopCallbacks, StartupData } from '../../services/desktop/subscriptions';
 import type { Job } from '../../types';
+import { exportedMessage } from '../../features/export/exportOptions';
 import type { LifecycleContext } from './types';
 
 function applyStartup(ctx: LifecycleContext, data: StartupData) {
@@ -18,8 +19,7 @@ function applyJob(ctx: LifecycleContext, job: Job) {
     ctx.previewJobs.current.delete(job.id);
   }
   if (job.status === 'failed') ctx.notify(job.message || 'Media operation failed');
-  if (job.status === 'complete' && job.kind === 'export')
-    ctx.notify('Your video has been exported.');
+  if (job.status === 'complete' && job.kind === 'export') ctx.notify(exportedMessage(job.path));
 }
 
 async function requestClose(ctx: LifecycleContext) {

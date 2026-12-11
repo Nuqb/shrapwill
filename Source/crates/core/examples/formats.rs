@@ -104,6 +104,7 @@ fn main() -> Result<(), String> {
                 height,
                 quality: "draft".into(),
                 encoder: "software".into(),
+                ..Default::default()
             },
             &path,
             &out.join("format-cache"),

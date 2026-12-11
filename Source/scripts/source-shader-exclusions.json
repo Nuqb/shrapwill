@@ -1,0 +1,5 @@
+{
+  "Shape Mask Effect 03": "The original shader does not compile under GLSL ES 3.0.",
+  "Ripple Flashing": "The original shader calls PREFIX with two arguments.",
+  "Drop Spread": "The original shader declares a local variable named texture, which hides the sampling function."
+}

@@ -25,10 +25,20 @@ const rootFiles = [
   'vite.config.ts',
   'index.html',
 ];
-const directories = ['src', 'crates', 'src-tauri', 'scripts', 'docs', 'config', '.cursor'];
+const directories = [
+  'src',
+  'public',
+  'crates',
+  'src-tauri',
+  'scripts',
+  'docs',
+  'config',
+  'templates',
+  '.cursor',
+];
 
 function entries(relative) {
-  if (path.basename(relative) === 'AGENTS.md') return [];
+  if (path.basename(relative) === 'AGENTS.md' || relative.endsWith('.local.json')) return [];
   const full = path.join(root, relative);
   if (relative.replaceAll('\\', '/').startsWith('src-tauri/gen')) return [];
   const stats = fs.lstatSync(full);

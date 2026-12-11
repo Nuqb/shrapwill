@@ -114,7 +114,7 @@ try {
     quality: 88,
     animations: 'disabled',
   });
-  await page.getByRole('button', { name: 'Back to timeline', exact: true }).click();
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Titles', exact: true }).click();
   await page.locator('[data-clip-id="title"]').click();
   await page.waitForTimeout(800);

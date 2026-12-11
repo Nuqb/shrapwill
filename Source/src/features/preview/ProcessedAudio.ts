@@ -13,7 +13,7 @@ type Entry = {
   targetGain?: number;
   error?: string;
 };
-type Timing = { frame: number; fps: number; playing: boolean; duckGain: number };
+type Timing = { frame: number; fps: number; playing: boolean; duckGain: number; rate: number };
 
 /** Only active/upcoming clips own players. Stale requests cannot reopen a player. */
 export class ProcessedAudio {
@@ -78,6 +78,7 @@ export class ProcessedAudio {
     ) {
       el.currentTime = Math.min(time, Math.max(0, el.duration - 0.001));
     }
+    if (el.playbackRate !== timing.rate) el.playbackRate = timing.rate;
     if (timing.playing) {
       if (el.paused) void el.play().catch(() => {});
     } else el.pause();

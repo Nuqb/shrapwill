@@ -22,12 +22,14 @@ For simple everyday projects.
 **Import → Arrange → Trim → Add your look → Export**
 
 Bring in video, photos, and audio. Cut them together on a multitrack timeline,
-add titles and transitions, adjust the picture and sound, and export an MP4.
+add titles and transitions, adjust the picture and sound, and export a video,
+the sound alone or a still frame.
 
 ![Browse photographic filter and effect previews](Source/docs/images/preset-preview.jpg)
 
 **Try the look before adding it.** Preview filters, effects, and transitions;
-then apply the ones you want. Your footage and project stay on your computer.
+then apply the ones you want. Your footage and project stay on your computer
+unless you turn on an optional online captions service or AI agent.
 
 ![Titles and the editing timeline](Source/docs/images/titles-timeline.jpg)
 
@@ -61,7 +63,8 @@ Shrapwill is a local Windows desktop application. **React + TypeScript** present
 the interface; **Tauri 2 + a Rust editing core** own projects, history, local
 storage, and media processing. Playback uses WebGL 2 and Web Audio. Bundled
 FFmpeg/FFprobe handle media work. There is no hosted backend, sign-in service,
-remote database, or telemetry pipeline.
+remote database, or telemetry pipeline. Online captions services and the AI agent
+are off until you choose a provider and supply your own key.
 
 ### Get the source running
 
@@ -117,7 +120,8 @@ without terminating an editor that is already open. See
 
 ### Current limits
 
-- Titles support static text. Text animation is not available.
+- Title designs, stickers, sounds and some effects need a separate content library
+  that is not part of the download.
 - The broader export comparison still flags an unresolved mismatch for the existing
   Ascii Art preset. Focused desktop preview checks and the app/core tests pass.
 - Structural-quality debt is recorded separately; a passing build is not a claim

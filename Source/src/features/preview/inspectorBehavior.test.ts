@@ -45,6 +45,20 @@ describe('inspector behavior', () => {
     ]);
     expect(c.props.x).toBe(100);
   });
+  it('runs a combo motion across the whole clip, not just its edges', () => {
+    // Any curve preset works for timing; the combo slot uses clip progress like keyframes.
+    const id = animationPresets.find((p) => p.scene === 'keyframe' && p.name === 'Fade in')!.id;
+    const c = {
+      ...clip,
+      props: {
+        ...defaults,
+        animation: { keyframe: '', inPreset: '', outPreset: '', comboPreset: id, frames: 30 },
+      },
+    };
+    expect(animationAt(c, 30).opacity).toBe(0);
+    expect(animationAt(c, 90).opacity).toBe(0.5);
+    expect(animationAt(c, 150).opacity).toBe(1);
+  });
   it('evaluates fade and slide presets without changing clip timing', () => {
     const id = animationPresets.find((p) => p.scene === 'keyframe' && p.name === 'Fade in')!.id;
     const c = {
@@ -60,6 +74,21 @@ describe('inspector behavior', () => {
     expect(
       animationPresets.filter((p) => p.scene === 'animation_scene_out').length,
     ).toBeGreaterThan(20);
+  });
+  it.each(['keyframe', 'comboPreset'] as const)('uses the edited duration for %s', (slot) => {
+    const id = animationPresets.find((p) => p.scene === 'keyframe' && p.name === 'Fade in')!.id;
+    const durationKey = slot === 'keyframe' ? 'keyframeFrames' : 'comboFrames';
+    const animation = {
+      inPreset: '',
+      outPreset: '',
+      keyframe: '',
+      frames: 30,
+      [slot]: id,
+      [durationKey]: 20,
+    };
+    const timed = { ...clip, props: { ...defaults, animation } };
+    expect(animationAt(timed, clip.start + 10).opacity).toBe(0.5);
+    expect(animationAt(timed, clip.start + 40).opacity).toBe(1);
   });
   it('keeps outgoing motion neutral before its window and independent of incoming motion', () => {
     for (const preset of animationPresets.filter((p) => p.scene === 'animation_scene_out')) {

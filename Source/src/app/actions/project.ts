@@ -1,4 +1,4 @@
-import { call } from '../../bridge';
+import { call, saveProjectPath } from '../../bridge';
 import { type Snapshot } from '../../types';
 import type { ActionContext } from './types';
 export async function create(ctx: ActionContext) {
@@ -55,8 +55,23 @@ export function discardRecovery(ctx: ActionContext) {
   void call('discard_recovery');
   setRecovery(false);
 }
-export function renameProject(ctx: ActionContext) {
-  const { p, edit } = ctx;
-  const name = window.prompt('Project name', p.name);
-  if (name?.trim()) void edit({ type: 'rename', name: name.trim() });
+export async function chooseProjectLocation(ctx: ActionContext, name: string) {
+  try {
+    return await saveProjectPath(name);
+  } catch (error) {
+    ctx.notify(String(error));
+    return null;
+  }
+}
+
+export async function applyProjectDetails(ctx: ActionContext, name: string, path: string | null) {
+  if (!path || path === ctx.snap.path)
+    return name === ctx.p.name || !!(await ctx.edit({ type: 'rename', name }));
+  try {
+    ctx.update(await call<Snapshot>('save', { path, name }));
+    return true;
+  } catch (error) {
+    ctx.notify(String(error));
+    return false;
+  }
 }

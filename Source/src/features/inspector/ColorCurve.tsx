@@ -72,7 +72,7 @@ export function ColorCurve({
       }}
     >
       <path
-        className="curve-grid"
+        className="color-curve-grid"
         d="M10 10H390V190H10ZM105 10v180M200 10v180M295 10v180M10 55h380M10 100h380M10 145h380"
       />
       {!spectrum && <path className="curve-diagonal" d="M10 190L390 10" />}

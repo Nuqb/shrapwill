@@ -85,6 +85,15 @@ describe('live timeline gestures', () => {
     g.track = 'a1';
     expect(gestureTracks(p, g)[1].clips.length).toBe(2);
   });
+  it('previews titles moving onto a text lane while dragging', () => {
+    const p = fixture(),
+      g = move();
+    p.tracks.push({ ...p.tracks[0], id: 'text', kind: 'text', clips: [] });
+    g.track = 'text';
+    expect(gestureTracks(p, g)[3].clips.map((c) => c.id)).toEqual(['a']);
+    p.tracks[1].clips[0].title = null;
+    expect(gestureTracks(p, g)[3].clips).toEqual([]);
+  });
   it('previews linked trims with source timing and at least one remaining frame', () => {
     const p = fixture(),
       g = move();
@@ -96,5 +105,18 @@ describe('live timeline gestures', () => {
     expect(view[2].clips[0].duration).toBe(1);
     expect(view[1].clips[0].sourceIn).toBeCloseTo(1 + 59 / 30);
     expect(gestureTracks(p, null)).toBe(p.tracks);
+  });
+  it('extends a fresh title to frame zero unless linked media limits the trim', () => {
+    const p = fixture();
+    const title = p.tracks[1].clips[0];
+    title.sourceIn = 0;
+    title.link = null;
+    const g: Gesture = { ...move(), origin: title, edge: 'left', delta: -50 };
+    expect(gestureTracks(p, g)[1].clips[0]).toMatchObject({ start: 0, duration: 90, sourceIn: 0 });
+    title.link = 'pair';
+    const audio = p.tracks[2].clips[0];
+    audio.title = null;
+    audio.sourceIn = 0;
+    expect(gestureTracks(p, g)[1].clips[0].start).toBe(30);
   });
 });

@@ -8,7 +8,7 @@ export function useDialogFocus() {
     function trapFocus(event: KeyboardEvent) {
       if (event.key !== 'Tab') return;
       const controls = dialog.current?.querySelectorAll<HTMLElement>(
-        'button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex="0"]',
+        'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]',
       );
       if (!controls?.length) return;
       const first = controls[0];

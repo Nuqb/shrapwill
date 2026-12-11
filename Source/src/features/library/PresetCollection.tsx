@@ -1,30 +1,54 @@
-import { useState, type ReactNode } from 'react';
+import { FavoriteCard, useFavoriteFilter } from './Favorites';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useEditor } from '../../app/EditorContext';
 import { matchesPreset } from './presets';
-import { filterCategoryOrder } from './filterOrder';
+import { compareLabels } from '../../displayOrder';
 import { orderedCategoryItems, type PresetCategoryGroup } from './presetOrdering';
+import { isOnlineOnlyCategory } from './CategoryNavigation';
 
 export function PresetCollection<T extends { name: string; category: string }>({
   items,
   renderItem,
+  itemId,
   categoryGroups,
 }: {
   items: T[];
-  renderItem: (item: T) => ReactNode;
+  itemId: (item: T) => string;
+  renderItem: (item: T, category: string) => ReactNode;
   categoryGroups?: PresetCategoryGroup[];
 }) {
   const { search, tab } = useEditor();
+  const matchesFavorite = useFavoriteFilter(tab);
   const [category, setCategory] = useState('All');
   const categories = [...new Set(items.map((item) => item.category))];
-  const orderedCategories = tab === 'Filters' ? filterCategoryOrder(categories) : categories;
-  const displayedCategories = categoryGroups?.map((group) => group.name) ?? orderedCategories;
-  const orderedItems = categoryGroups
-    ? orderedCategoryItems(items, categoryGroups, category)
-    : items;
-  const visible = orderedItems.filter(
-    (item) =>
-      matchesPreset(item, search) &&
-      (categoryGroups || category === 'All' || item.category === category),
+  const displayedCategories = [...new Set(categoryGroups?.map((group) => group.name) ?? categories)]
+    .filter((name) => name !== 'All' && !isOnlineOnlyCategory(name))
+    .sort(compareLabels);
+  const orderedItems = useMemo(
+    () => (categoryGroups ? orderedCategoryItems(items, categoryGroups, category) : items),
+    [items, categoryGroups, category],
+  );
+  const visible = useMemo(
+    () =>
+      orderedItems.filter(
+        (item) =>
+          matchesFavorite(itemId(item)) &&
+          matchesPreset(item, search) &&
+          (categoryGroups || category === 'All' || item.category === category),
+      ),
+    [orderedItems, matchesFavorite, itemId, search, categoryGroups, category],
+  );
+  // The grid is rebuilt only when its items change, not on every editor render
+  // (playback re-renders the editor many times a second). `itemId` and `renderItem`
+  // must therefore be stable.
+  const grid = useMemo(
+    () =>
+      visible.map((item) => (
+        <FavoriteCard scope={tab} key={itemId(item)} id={itemId(item)} name={item.name}>
+          {renderItem(item, category)}
+        </FavoriteCard>
+      )),
+    [visible, tab, itemId, renderItem, category],
   );
   return (
     <div className="preset-collection sidebar-categories">
@@ -40,7 +64,7 @@ export function PresetCollection<T extends { name: string; category: string }>({
           {visible.length} of {items.length} presets
         </p>
         {visible.length ? (
-          <div className="preset-grid">{visible.map(renderItem)}</div>
+          <div className="preset-grid">{grid}</div>
         ) : (
           <p className="preset-empty">
             {categoryGroups && category !== 'All' && !search

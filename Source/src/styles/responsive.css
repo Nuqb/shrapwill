@@ -1,3 +1,5 @@
+/* App scrollbars. Do not set scrollbar-width or scrollbar-color anywhere: in
+   WebView2 either one replaces these styles with the plain system scrollbar. */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;

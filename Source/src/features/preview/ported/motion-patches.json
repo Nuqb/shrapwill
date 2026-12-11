@@ -1,0 +1,20 @@
+[
+  {
+    "match": "#define SHRAPWILL_MOTION_STRENGTH",
+    "replacements": [["mix(tc, uv, host_strength)", "mix(tc, uv, hostMotionSign * host_strength)"]]
+  },
+  {
+    "match": "rotateIns = mix(rotateIns, rotateIns/2.0,",
+    "replacements": [
+      [
+        "rotateIns = mix(rotateIns, rotateIns/2.0,",
+        "rotateIns = hostMotionSign * mix(rotateIns, rotateIns/2.0,"
+      ],
+      [
+        "return INPUT(uv);",
+        "if (hostTransparentEdges) {\n            uv = mix(tc, uv, host_strength);\n            if (any(lessThan(uv,vec2(0.))) || any(greaterThan(uv,vec2(1.)))) return vec4(0.);\n        }\n        return INPUT(uv);"
+      ],
+      ["vec4 FUNCNAME(vec2 tc)", "#define SHRAPWILL_LAYER_STRENGTH\nvec4 FUNCNAME(vec2 tc)"]
+    ]
+  }
+]

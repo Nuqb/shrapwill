@@ -14,13 +14,11 @@ export function LibraryDragProvider({ children }: { children: ReactNode }) {
   return (
     <Context.Provider value={session}>
       {children}
+      {/* Over the timeline, the drop preview in the lane replaces this label. */}
       {drag &&
+        !drag.target &&
         createPortal(
-          <div
-            className={`library-drag-ghost ${drag.target ? 'can-drop' : ''}`}
-            style={{ left: drag.x + 14, top: drag.y + 14 }}
-          >
-            {drag.target ? '+ ' : ''}
+          <div className="library-drag-ghost" style={{ left: drag.x + 14, top: drag.y + 14 }}>
             {drag.item.name}
           </div>,
           document.body,

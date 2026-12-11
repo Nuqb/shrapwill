@@ -18,3 +18,16 @@ fn cache_evicts_old_entries_and_protects_in_progress() {
     assert_eq!(managed_cache_size(&root), 60);
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn transparent_media_is_recognized_from_probe_streams() {
+    let webm =
+        serde_json::json!({"codec_name": "vp8", "pix_fmt": "yuv420p", "tags": {"alpha_mode": "1"}});
+    assert_eq!(probe::alpha_codec(&webm, false).as_deref(), Some("vp8"));
+    let opaque = serde_json::json!({"codec_name": "vp9", "pix_fmt": "yuv420p"});
+    assert_eq!(probe::alpha_codec(&opaque, false), None);
+    let png = serde_json::json!({"codec_name": "png", "pix_fmt": "rgba"});
+    assert_eq!(probe::alpha_codec(&png, true).as_deref(), Some("image"));
+    let jpeg = serde_json::json!({"codec_name": "mjpeg", "pix_fmt": "yuvj420p"});
+    assert_eq!(probe::alpha_codec(&jpeg, true), None);
+}

@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { RotateCcw } from 'lucide-react';
+import { InspectorNumberInput } from './InspectorNumberInput';
 
 type Props = {
   label: string;
@@ -13,7 +14,12 @@ type Props = {
   onCommit: (value: number) => void;
   onReset?: () => void;
   endpoints?: [string, string];
+  decimals?: number;
+  /** Shown after the label, such as the agent-change dot while reviewing. */
+  mark?: ReactNode;
 };
+/** Pitch shows a bare number; its unit is too long for the value box. */
+const hiddenUnits = new Set([' semitones']);
 export function InspectorSlider({
   label,
   value,
@@ -26,7 +32,10 @@ export function InspectorSlider({
   onCommit,
   onReset,
   endpoints,
+  decimals = 2,
+  mark,
 }: Props) {
+  const shownUnit = hiddenUnits.has(unit) ? '' : unit.trim();
   const id = useId();
   const latest = useRef(value);
   const dirty = useRef(false);
@@ -40,7 +49,10 @@ export function InspectorSlider({
   };
   return (
     <div className="audio-control-row audio-slider inspector-control-row">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>
+        {label}
+        {mark}
+      </label>
       <div className="audio-range-track">
         {endpoints && <span>{endpoints[0]}</span>}
         <input
@@ -77,10 +89,25 @@ export function InspectorSlider({
         />
         {endpoints && <span>{endpoints[1]}</span>}
       </div>
-      <output htmlFor={id}>
-        {value.toFixed(unit === ' semitones' ? 1 : 2)}
-        <small>{unit === ' semitones' ? '' : unit}</small>
-      </output>
+      {/* Every slider value is a box you can type into or drag to scrub. */}
+      <div
+        className={shownUnit ? 'inspector-measurement' : undefined}
+        style={shownUnit ? undefined : { display: 'contents' }}
+      >
+        <InspectorNumberInput
+          className="inspector-slider-value"
+          label={`${label} value`}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          decimals={unit === ' semitones' ? 1 : decimals}
+          disabled={disabled}
+          onChange={onChange}
+          onCommit={onCommit}
+        />
+        {shownUnit && <small aria-hidden="true">{shownUnit}</small>}
+      </div>
       {onReset && (
         <button
           className="audio-control-reset"

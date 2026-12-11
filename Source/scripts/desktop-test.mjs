@@ -83,7 +83,7 @@ const titleButton = page.locator('.title-preset.plain');
 await titleButton.click();
 await page.waitForTimeout(500);
 await page.locator('.timeline-clip.title-clip').first().click();
-await page.getByRole('button', { name: 'Video', exact: true }).click();
+await page.locator('.inspector').getByRole('button', { name: 'Titles', exact: true }).click();
 const title = page.getByLabel('Title text', { exact: true });
 await title.fill('CUTLINE / A FIRST EDIT');
 await title.blur();

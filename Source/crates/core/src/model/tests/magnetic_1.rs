@@ -151,7 +151,7 @@ fn magnetic_cut_and_explicit_ripple_do_not_double_close() {
         .unwrap()
         .id
         .clone();
-    e.clipboard_action("cut", &[cid], 0).unwrap();
+    e.clipboard_action("cut", &[cid], 0, None).unwrap();
     assert_eq!(starts(&e, 0), vec![0, 100]);
     assert_eq!(starts(&e, 1), vec![0, 100]);
     e.undo();

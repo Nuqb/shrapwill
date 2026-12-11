@@ -2,6 +2,7 @@ import { overlayMotion } from '../overlays/motion';
 import { ChevronRight, X } from 'lucide-react';
 import { desktop } from '../../bridge';
 import { useEditor } from '../../app/EditorContext';
+import { frameRates } from './format';
 export function ProjectNameField() {
   const { projectName, setProjectName, create } = useEditor();
   return (
@@ -25,7 +26,7 @@ export function FrameRateField() {
     <label className="form-label">
       Frame rate
       <select value={fps} onChange={(e) => setFps(e.target.value)}>
-        {['24/1', '25/1', '30000/1001', '30/1', '50/1', '60000/1001', '60/1'].map((f) => (
+        {frameRates.map((f) => (
           <option key={f} value={f}>
             {(Number(f.split('/')[0]) / Number(f.split('/')[1])).toFixed(2).replace('.00', '')} fps
           </option>

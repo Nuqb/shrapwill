@@ -10,3 +10,14 @@ src-tauri/binaries/*.exe
 *.tsbuildinfo
 QA/
 Outputs/
+.claude/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Personal locations used by the local importers.
+*.local.json

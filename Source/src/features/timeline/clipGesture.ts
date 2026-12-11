@@ -1,13 +1,17 @@
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from 'react';
-import { clampGestureDelta, linkedClipIds, type Gesture } from '../../timelineGesture';
+import { acceptsDrop, clampGestureDelta, linkedClipIds, type Gesture } from '../../timelineGesture';
 import { fpsOf, type Clip, type Project, type Track } from '../../types';
 import type { ContextMenu, Props } from './types';
-import { head } from './constants';
+import { directionalSelection, snapTargets, SNAP_PIXELS } from './geometry';
+import { edgeScroller } from './usePlayheadSeek';
 
 type PointerInput = { event: React.PointerEvent; clip: Clip; track: Track; edge: Gesture['edge'] };
 type Latest = { project: Project; zoom: number; snap: boolean; frame: number };
 export interface GestureContext
-  extends Pick<Props, 'project' | 'selected' | 'tool' | 'edit' | 'onSelected' | 'onFrame'> {
+  extends Pick<
+    Props,
+    'project' | 'selected' | 'tool' | 'onToolChange' | 'edit' | 'onSelected' | 'onFrame'
+  > {
   ppf: number;
   latest: MutableRefObject<Latest>;
   committing: MutableRefObject<boolean>;
@@ -37,6 +41,13 @@ function splitWithRazor(ctx: GestureContext, input: PointerInput) {
 
 function selectedIds(ctx: GestureContext, input: PointerInput) {
   const { event, clip } = input;
+  if (ctx.tool === 'forward' || ctx.tool === 'backward') {
+    return directionalSelection(
+      ctx.project,
+      ctx.tool,
+      ctx.tool === 'forward' ? clip.start : clip.start + clip.duration - 1,
+    );
+  }
   const selected = ctx.selected;
   if (event.ctrlKey || event.metaKey) {
     return selected.includes(clip.id)
@@ -55,12 +66,15 @@ export function startClipGesture(ctx: GestureContext, input: PointerInput) {
   ctx.setContext(null);
   if (ctx.tool === 'razor') return splitWithRazor(ctx, input);
   const ids = selectedIds(ctx, input);
+  const directional = ctx.tool === 'forward' || ctx.tool === 'backward';
+  if (directional) ctx.onToolChange('select');
+  const collapseOnClick = !directional && !event.ctrlKey && !event.metaKey && ids.length > 1;
   ctx.onSelected(ids);
-  if (!ids.includes(clip.id) || track.locked) return;
+  if (!ids.includes(clip.id)) return;
   const ordered = [clip.id, ...ids.filter((id) => id !== clip.id)];
   const affected = linkedClipIds(ctx.project, edge === 'move' ? ordered : [clip.id]);
   if (ctx.project.tracks.some((t) => t.locked && t.clips.some((c) => affected.includes(c.id))))
-    return;
+    return collapseOnClick ? ctx.onSelected([clip.id]) : undefined;
   const gesture: Gesture = {
     id: clip.id,
     edge,
@@ -71,71 +85,120 @@ export function startClipGesture(ctx: GestureContext, input: PointerInput) {
     origin: clip,
     ids: ordered,
   };
-  new ClipGestureSession(ctx, { gesture, clip, track, affected }).attach();
+  new ClipGestureSession(ctx, { gesture, clip, track, affected, collapseOnClick }).attach(
+    event.clientY,
+  );
 }
 
-function snapDelta(
-  latest: Latest,
+/**
+ * Clip edges that can snap. A trim snaps its one edge; a move snaps the start
+ * and end of every moving clip, so a group snaps by its outer ends as well as
+ * by the clip under the pointer.
+ */
+function snapEdges(project: Project, gesture: Gesture, affected: string[]) {
+  const start = gesture.origin.start;
+  const end = start + gesture.origin.duration;
+  if (gesture.edge === 'right') return [end];
+  if (gesture.edge === 'left') return [start];
+  const moving = project.tracks.flatMap((t) => t.clips).filter((c) => affected.includes(c.id));
+  return [...new Set([start, end, ...moving.flatMap((c) => [c.start, c.start + c.duration])])];
+}
+
+export function snapDelta(
+  latest: Pick<Latest, 'project' | 'snap' | 'frame'>,
   gesture: Gesture,
   affected: string[],
   input: { pixels: number; delta: number },
 ) {
-  const { pixels } = input;
-  let { delta } = input;
-  if (!latest.snap) return delta;
-  const targets = [
-    0,
-    latest.frame,
-    ...latest.project.tracks.flatMap((t) =>
-      t.clips
-        .filter((c) => !affected.includes(c.id))
-        .flatMap((c) => [c.start, c.start + c.duration]),
-    ),
-  ];
-  const start = gesture.origin.start;
-  const end = start + gesture.origin.duration;
-  const edges = gesture.edge === 'right' ? [end] : gesture.edge === 'left' ? [start] : [start, end];
-  let best = 8 / pixels;
-  for (const edge of edges) {
+  return snapMove(latest, gesture, affected, input).delta;
+}
+
+/**
+ * The snapped drag delta, plus the clip edge or keyframe it snapped to. `guide` is null when
+ * nothing snapped or it snapped to the start or the playhead, which already show.
+ */
+export function snapMove(
+  latest: Pick<Latest, 'project' | 'snap' | 'frame'>,
+  gesture: Gesture,
+  affected: string[],
+  input: { pixels: number; delta: number },
+): { delta: number; guide: number | null } {
+  const { pixels, delta } = input;
+  if (!latest.snap) return { delta, guide: null };
+  // Edges and keyframes of clips staying put; the first target is the timeline start.
+  const marks = snapTargets(latest.project, affected).slice(1);
+  const targets = [0, latest.frame, ...marks];
+  let nearest = delta;
+  let snappedTo: number | null = null;
+  let best = SNAP_PIXELS / pixels;
+  for (const edge of snapEdges(latest.project, gesture, affected)) {
     for (const point of targets) {
       const distance = Math.abs(edge + delta - point);
       if (distance >= best) continue;
       best = distance;
-      delta = point - edge;
+      nearest = point - edge;
+      snappedTo = point;
     }
   }
-  return delta;
+  const guide =
+    snappedTo !== null && snappedTo !== latest.frame && marks.includes(snappedTo)
+      ? snappedTo
+      : null;
+  return { delta: nearest, guide };
 }
 
-function autoScroll(scroll: HTMLDivElement | null, event: PointerEvent) {
+function scrollTracks(scroll: HTMLDivElement | null, event: PointerEvent) {
   if (!scroll) return;
   const bounds = scroll.getBoundingClientRect();
-  if (event.clientX > bounds.right - 35) scroll.scrollLeft += 16;
-  if (event.clientX < bounds.left + head + 25) scroll.scrollLeft -= 16;
   if (event.clientY > bounds.bottom - 25) scroll.scrollTop += 12;
   if (event.clientY < bounds.top + 50) scroll.scrollTop -= 12;
 }
 
-type SessionInput = { gesture: Gesture; clip: Clip; track: Track; affected: string[] };
+type SessionInput = {
+  gesture: Gesture;
+  clip: Clip;
+  track: Track;
+  affected: string[];
+  collapseOnClick: boolean;
+};
 class ClipGestureSession {
+  private startScroll = 0;
+  private pointerY = 0;
+  private startY = 0;
+  private dragged = false;
+  private scroller: ReturnType<typeof edgeScroller>;
+
   constructor(
     private ctx: GestureContext,
     private input: SessionInput,
-  ) {}
+  ) {
+    this.startScroll = ctx.scroll.current?.scrollLeft ?? 0;
+    this.scroller = edgeScroller(ctx.scroll, (x) => this.update(x, this.pointerY));
+  }
 
-  attach() {
-    this.ctx.setGesture(this.input.gesture);
+  attach(startY: number) {
+    this.startY = startY;
     this.ctx.cleanupGesture.current = this.cleanup;
+    const { edge } = this.input.gesture;
+    if (edge === 'left' || edge === 'right') {
+      this.ctx.setGesture(this.input.gesture);
+      document.body.dataset.trimming = edge;
+    }
+    // A move keeps the clip clickable until the pointer passes the drag threshold.
     window.addEventListener('pointermove', this.move);
     window.addEventListener('pointerup', this.up);
     window.addEventListener('pointercancel', this.cancel);
+    window.addEventListener('blur', this.cancel);
     window.addEventListener('keydown', this.key, true);
   }
 
   private cleanup = () => {
+    this.scroller.stop();
+    delete document.body.dataset.trimming;
     window.removeEventListener('pointermove', this.move);
     window.removeEventListener('pointerup', this.up);
     window.removeEventListener('pointercancel', this.cancel);
+    window.removeEventListener('blur', this.cancel);
     window.removeEventListener('keydown', this.key, true);
     this.ctx.cleanupGesture.current = () => {};
   };
@@ -153,29 +216,42 @@ class ClipGestureSession {
   };
 
   private move = (event: PointerEvent) => {
+    if (
+      !this.dragged &&
+      Math.hypot(event.clientX - this.input.gesture.startX, event.clientY - this.startY) < 3
+    )
+      return;
+    this.dragged = true;
+    this.pointerY = event.clientY;
+    scrollTracks(this.ctx.scroll.current, event);
+    this.update(event.clientX, event.clientY);
+    this.scroller.follow(event.clientX);
+  };
+
+  private update(x: number, y: number) {
     const { gesture, track, affected } = this.input;
     const latest = this.ctx.latest.current;
     const pixels = (45 * latest.zoom) / fpsOf(latest.project.fps);
-    const raw = Math.round((event.clientX - gesture.startX) / pixels);
-    const delta = snapDelta(latest, gesture, affected, { pixels, delta: raw });
-    gesture.delta = clampGestureDelta(latest.project, gesture, delta);
+    const scrolled = (this.ctx.scroll.current?.scrollLeft ?? this.startScroll) - this.startScroll;
+    const raw = Math.round((x - gesture.startX + scrolled) / pixels);
+    const snapped = snapMove(latest, gesture, affected, { pixels, delta: raw });
+    gesture.delta = clampGestureDelta(latest.project, gesture, snapped.delta);
+    // Only show the guide when clamping kept the clip on the snapped edge.
+    gesture.snapGuide = gesture.delta === snapped.delta ? snapped.guide : null;
     if (gesture.edge === 'move') {
-      const lane = document
-        .elementFromPoint(event.clientX, event.clientY)
-        ?.closest<HTMLElement>('[data-track]');
-      if (lane)
-        gesture.track =
-          lane.dataset.kind === track.kind && lane.dataset.locked !== 'true'
-            ? lane.dataset.track!
-            : track.id;
+      const lane = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-track]');
+      if (lane) {
+        const target = latest.project.tracks.find((t) => t.id === lane.dataset.track);
+        gesture.track = target && acceptsDrop(track, target, gesture.ids) ? target.id : track.id;
+      }
     }
     this.ctx.setGesture({ ...gesture });
-    autoScroll(this.ctx.scroll.current, event);
-  };
+  }
 
   private up = async () => {
     this.cleanup();
     const { gesture, clip, track } = this.input;
+    if (!this.dragged && this.input.collapseOnClick) this.ctx.onSelected([clip.id]);
     if (!gesture.delta && gesture.track === track.id) return this.ctx.setGesture(null);
     this.ctx.committing.current = true;
     try {

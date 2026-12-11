@@ -2,6 +2,39 @@ use super::*;
 use std::sync::Arc;
 
 #[test]
+fn unsaved_changes_follow_project_content_and_the_last_save() {
+    let mut editor = Editor::new(fixture().project);
+    let original = editor.project.name.clone();
+    let rename = |name: &str| Edit::Rename { name: name.into() };
+    editor.apply(rename(&original)).unwrap();
+    assert!(!editor.dirty);
+    assert_eq!(editor.history(), (false, false));
+    editor.apply(rename("First edit")).unwrap();
+    assert!(editor.dirty);
+    editor.undo();
+    assert!(!editor.dirty);
+    editor.apply(rename(&original)).unwrap();
+    assert_eq!(editor.history(), (false, true));
+    editor.redo();
+    editor.mark_saved();
+    editor.project.assets[0].thumbnail_path = Some("regenerated.png".into());
+    editor.undo();
+    assert!(editor.dirty);
+    editor.redo();
+    assert!(!editor.dirty);
+    editor.apply(rename("Temporary")).unwrap();
+    editor.apply(rename("First edit")).unwrap();
+    assert!(!editor.dirty);
+
+    let mut recovered = Editor::recovered(editor.project);
+    recovered.apply(rename("Another edit")).unwrap();
+    recovered.undo();
+    assert!(recovered.dirty);
+    recovered.mark_saved();
+    assert!(!recovered.dirty);
+}
+
+#[test]
 fn edits_and_history_share_immutable_waveforms_and_preserve_serialization() {
     let mut editor = fixture();
     editor.past.clear();

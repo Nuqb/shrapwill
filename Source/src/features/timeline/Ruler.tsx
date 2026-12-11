@@ -1,12 +1,47 @@
+import type { CSSProperties } from 'react';
 import { timecode } from '../../types';
 import { useTimeline } from './context';
 import { head } from './constants';
 
-export function TimelineRuler() {
-  const { seek, frame, project, lastTick, firstTick, interval, pps, ppf, scrollX } = useTimeline();
+export function TimelineRuler({ playheadStyle }: { playheadStyle: CSSProperties }) {
+  const {
+    seek,
+    frame,
+    project,
+    lastTick,
+    firstTick,
+    interval,
+    pps,
+    ppf,
+    total,
+    setContext,
+    rangeStart,
+    onExportRange,
+  } = useTimeline();
 
   return (
-    <div className="ruler" tabIndex={-1} onPointerDown={seek}>
+    <div
+      className="ruler"
+      tabIndex={-1}
+      onPointerDown={seek}
+      title="Right-click to mark an export range"
+      onContextMenu={(event) => {
+        if (!onExportRange || !total) return;
+        event.preventDefault();
+        const x = event.clientX - event.currentTarget.getBoundingClientRect().left - head;
+        setContext({
+          kind: 'ruler',
+          frame: Math.max(0, Math.min(total, Math.round(x / ppf))),
+          x: Math.min(event.clientX, innerWidth - 265),
+          y: Math.min(event.clientY, innerHeight - 155),
+        });
+      }}
+    >
+      {rangeStart !== null && (
+        <span className="export-range-start" style={{ left: head + rangeStart * ppf }}>
+          In
+        </span>
+      )}
       <div className="ruler-corner">
         <span>{timecode(frame, project.fps)}</span>
       </div>
@@ -14,10 +49,7 @@ export function TimelineRuler() {
         className="playhead-handle"
         aria-label="Timeline playhead"
         title="Drag playhead"
-        style={{
-          left: head + frame * ppf,
-          visibility: frame * ppf < scrollX ? 'hidden' : 'visible',
-        }}
+        style={playheadStyle}
         onPointerDown={(e) => {
           e.stopPropagation();
           seek(e);

@@ -9,12 +9,14 @@ import { useClipCommands } from './useClipCommands';
 import { usePlaybackCommands } from './usePlaybackCommands';
 import { usePreviewPreparation } from './usePreviewPreparation';
 import { useTimelineSelection } from './useTimelineSelection';
+import { useMediaArtwork } from './useMediaArtwork';
 export function useEditorSession(state: EditorState) {
   const update = useSnapshotUpdate(state);
   const editing = useEditingCommands({ ...state, ...update });
-  const save = useProjectSave({ ...state, ...update });
-  const unsaved = useUnsavedChanges({ ...state, ...save });
+  const save = useProjectSave({ ...state, ...update, ...editing });
+  const unsaved = useUnsavedChanges({ ...state, ...save, ...editing });
   const files = useProjectFiles({ ...state, ...update, ...unsaved });
+  useMediaArtwork(state);
   return {
     ...update,
     ...editing,

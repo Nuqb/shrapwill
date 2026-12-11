@@ -1,5 +1,5 @@
 import audioPresets from './presets.json';
-import type { AudioSettings } from '../../types';
+import type { AudioSettings, Clip, LevelingReport, Project } from '../../types';
 
 export const audioDefaults: AudioSettings = {
   humReduction: -60,
@@ -70,4 +70,51 @@ export function needsAudioProcessing(value = audioDefaults) {
     a.voiceFilter !== 'none' ||
     a.voiceCharacter !== 'none'
   );
+}
+
+/** Clips on the given tracks whose audio can be normalized (media with sound, audio enabled). */
+export function trackAudioClips(project: Project, trackIds: string[]): Clip[] {
+  const withAudio = new Set(project.assets.filter((a) => a.hasAudio).map((a) => a.id));
+  return project.tracks
+    .filter((t) => trackIds.includes(t.id))
+    .flatMap((t) => t.clips)
+    .filter((c) => c.audioEnabled && c.mediaId !== null && withAudio.has(c.mediaId));
+}
+
+export interface LevelingRow {
+  id: string;
+  name: string;
+  /** Typical loudness in LUFS; `null` when silent. */
+  typical: number | null;
+  keys: [number, number][];
+  /** Strongest cut (dB, 0 or below) and lift (dB, 0 or above) anywhere in the clip. */
+  cut: number;
+  lift: number;
+}
+
+/** Pairs each clip with its measurement and the volume changes leveling will add. */
+export function levelingPlan(clips: Clip[], report: LevelingReport): LevelingRow[] {
+  const proposals = new Map(report.clips.map((c) => [c.id, c]));
+  return clips.map((clip) => {
+    const proposal = proposals.get(clip.id);
+    const keys = proposal?.keys ?? [];
+    const values = keys.map(([, db]) => db);
+    return {
+      id: clip.id,
+      name: clip.name,
+      typical: proposal?.typical ?? null,
+      keys,
+      cut: Math.min(0, ...values),
+      lift: Math.max(0, ...values),
+    };
+  });
+}
+
+/** Plain-language description of one clip's leveling. */
+export function describeLeveling(row: LevelingRow) {
+  if (row.typical === null) return 'Silent, left as is';
+  const cut = row.cut <= -1 ? `loud parts down ${(-row.cut).toFixed(1)} dB` : '';
+  const lift = row.lift >= 1 ? `quiet parts up ${row.lift.toFixed(1)} dB` : '';
+  const text = [cut, lift].filter(Boolean).join(', ');
+  return text ? text[0].toUpperCase() + text.slice(1) : 'Already even';
 }

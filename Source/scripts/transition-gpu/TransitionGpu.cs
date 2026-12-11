@@ -261,7 +261,9 @@ internal static partial class TransitionGpu
         float progress=frame.progress, duration=frame.duration;
         Load<ShaderAction>("glUseProgram")(program);
         var location = Load<UniformLocation>("glGetUniformLocation");
+        if(currentTextures!=null)currentTextures.BindEffect(program,location,frame.final);
         Load<Uniform1i>("glUniform1i")(location(program,"hostOriginal"),8);
+        Load<Uniform1i>("glUniform1i")(location(program,"hostTransparentEdges"),currentTextures != null && currentTextures.TransparentEdges ? 1 : 0);
         Load<Uniform1f>("glUniform1f")(location(program,"host_strength"),frame.strength);
         Load<Uniform1i>("glUniform1i")(location(program, "inputA"), 0);
         Load<Uniform1i>("glUniform1i")(location(program, "inputB"), 1);
@@ -321,20 +323,31 @@ internal static partial class TransitionGpu
             uint[] textures = { ta, tb };
             foreach (string file in Directory.GetFiles(directory, "*.frag"))
             {
-                using (var maps = new TextureSet(file))
+                // A failing recipe leaves its outputs missing; the others still render.
+                try { ReferenceRecipe(file, textures, new[] { a, b, result, top }, outDir, width, height); }
+                catch (Exception error) { Console.Error.WriteLine(Path.GetFileName(file) + ": " + error.Message); }
+                finally { currentTextures = null; }
+            }
+        }
+    }
+    // buffers: outgoing, incoming, result, top-down copy.
+    static void ReferenceRecipe(string file, uint[] textures, byte[][] buffers, string outDir, int width, int height)
+    {
+        using (var maps = new TextureSet(file))
+        {
+            currentTextures = maps;
+            uint program = Program(Fragment(currentTextures.graph != null ? "vec4 FUNCNAME(vec2 tc){return INPUT1(tc);}" : File.ReadAllText(file)));
+            try
+            {
+                for (int phase = 0; phase <= 6; phase++)
                 {
-                    currentTextures = maps;
-                    uint program = Program(Fragment(currentTextures != null && currentTextures.graph != null ? "vec4 FUNCNAME(vec2 tc){return INPUT1(tc);}" : File.ReadAllText(file)));
-                    for (int phase = 0; phase <= 6; phase++)
-                    {
-                        Picture(program, textures, a, b, result, width, height, phase / 6f, 1f);
-                        Flip(result, top, width, height);
-                        File.WriteAllBytes(Path.Combine(outDir, Path.GetFileNameWithoutExtension(file) + "-" + phase + ".rgba"), top);
-                    }
-                    Load<ShaderAction>("glDeleteProgram")(program);
-                    currentTextures = null;
+                    SetClock(phase / 6.0, 1.0, frameRate);
+                    Picture(program, textures, buffers[0], buffers[1], buffers[2], width, height, phase / 6f, 1f);
+                    Flip(buffers[2], buffers[3], width, height);
+                    File.WriteAllBytes(Path.Combine(outDir, Path.GetFileNameWithoutExtension(file) + "-" + phase + ".rgba"), buffers[3]);
                 }
             }
+            finally { Load<ShaderAction>("glDeleteProgram")(program); }
         }
     }
     static void Render(string[] args)
@@ -347,11 +360,13 @@ internal static partial class TransitionGpu
         long offset = long.Parse(args[9]), duration = long.Parse(args[10]);
         if (width < 2 || height < 2 || width > 7680 || height > 7680 || frames < 1 || duration < 1)
             throw new Exception("Invalid transition render bounds");
+        bool still = args.Length == 13 && args[12] == "--still";
         string decode = "-v error -threads 2 -i ";
         Process first = null, second = null, encoder = null;
         try
         {
             using (var context = new Context(width, height, false, TextureSet.Source(shader)))
+            using (var strengths = args.Length == 13 && !still ? new BinaryReader(File.OpenRead(args[12])) : null)
             using (var maps = new TextureSet(shader))
             {
                 currentTextures = maps;
@@ -360,26 +375,36 @@ internal static partial class TransitionGpu
                 glGenTextures(1, out ta);
                 glGenTextures(1, out tb);
                 uint[] textures = { ta, tb };
-                first = Child(ffmpeg, decode + Quote(outgoing) + " -an -pix_fmt rgba -f rawvideo pipe:1", false);
-                second = Child(ffmpeg, decode + Quote(incoming) + " -an -pix_fmt rgba -f rawvideo pipe:1", false);
+                string resize = still ? " -vf scale=" + width + ":" + height + " -frames:v 1" : "";
+                first = Child(ffmpeg, decode + Quote(outgoing) + resize + " -an -pix_fmt rgba -f rawvideo pipe:1", false);
+                if (!still) second = Child(ffmpeg, decode + Quote(incoming) + " -an -pix_fmt rgba -f rawvideo pipe:1", false);
                 encoder = Child(ffmpeg, "-v error -y -f rawvideo -pix_fmt rgba -s " + width + "x" + height + " -r " + num + "/" + den + " -i pipe:0 -an -c:v ffv1 -level 3 -threads 2 " + Quote(output), true);
                 byte[] rawA = new byte[width * height * 4], rawB = new byte[rawA.Length], a = new byte[rawA.Length], b = new byte[rawA.Length], result = new byte[rawA.Length], top = new byte[rawA.Length];
                 for (int i = 0; i < frames; i++)
                 {
-                    ReadFrame(first.StandardOutput.BaseStream, rawA);
-                    ReadFrame(second.StandardOutput.BaseStream, rawB);
-                    Flip(rawA, a, width, height);
-                    Flip(rawB, b, width, height);
-                    frameTime = (float)((offset + i) * (double)den / num);
-                    Picture(program, textures, a, b, result, width, height, (offset + i) / (float)duration, (float)(duration * (double)den / num));
+                    maps.localFrame=i;
+                    if (strengths != null) maps.Strength = strengths.ReadSingle();
+                    if (!still || i == 0) {
+                        ReadFrame(first.StandardOutput.BaseStream, rawA);
+                        Flip(rawA, a, width, height);
+                    }
+                    if (!still) {
+                        ReadFrame(second.StandardOutput.BaseStream, rawB);
+                        Flip(rawB, b, width, height);
+                    }
+                    long frame = offset + i, span = duration;
+                    maps.EffectClock(ref frame, ref span, num / (double)den);
+                    frameTime = (float)(frame * (double)den / num);
+                    SetClock(frame / (double)span, span * (double)den / num, num / (double)den);
+                    Picture(program, textures, a, b, result, width, height, frame / (float)span, (float)(span * (double)den / num));
                     Flip(result, top, width, height);
                     encoder.StandardInput.BaseStream.Write(top, 0, top.Length);
                 }
                 encoder.StandardInput.Close();
                 first.WaitForExit();
-                second.WaitForExit();
+                if (second != null) second.WaitForExit();
                 encoder.WaitForExit();
-                if (first.ExitCode != 0 || second.ExitCode != 0 || encoder.ExitCode != 0)
+                if (first.ExitCode != 0 || (second != null && second.ExitCode != 0) || encoder.ExitCode != 0)
                     throw new Exception("Transition decoder/encoder failed");
             }
         }
@@ -397,11 +422,13 @@ internal static partial class TransitionGpu
                 throw new Exception("Cannot contain transition worker processes");
             if(args.Length==6 && args[0]=="--analyze")
                 AnalyzeFrame(args);
+            else if (args.Length == 3 && args[0] == "--frame-timing")
+                FrameTiming(args);
             else if (args.Length == 2 && args[0] == "--check")
                 Check(args[1]);
             else if ((args.Length == 7 || args.Length == 8) && (args[0] == "--reference" || args[0] == "--reference-es"))
                 Reference(args);
-            else if (args.Length == 12)
+            else if (args.Length == 12 || args.Length == 13)
                 Render(args);
             else
                 throw new Exception("Invalid transition renderer arguments");

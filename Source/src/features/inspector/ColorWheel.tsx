@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import type { PointerEvent } from 'react';
 import { wheelColor, wheelPosition } from './colorGeometry';
+import { NumberField } from '../fields/NumberField';
 const levelOf = (rgb: number[]) => rgb.reduce((sum, v) => sum + v, 0) / 3;
 const withLevel = (rgb: number[], level: number) =>
   rgb.map((v) => Math.max(-1, Math.min(1, v + level)));
@@ -24,6 +25,7 @@ export function ColorWheel({
     original = useRef(value);
   const [x, y] = wheelPosition(value);
   const dirty = useRef([false, false, false]);
+  const typed = useRef<number[] | null>(null);
   const move = (event: PointerEvent<SVGSVGElement>) => {
     if (!active.current || disabled) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -103,33 +105,22 @@ export function ColorWheel({
           {['Red', 'Green', 'Blue'].map((name, i) => (
             <label key={name} className={'wheel-channel wheel-channel-' + i}>
               <span>{name}</span>
-              <input
-                type="number"
+              <NumberField
                 aria-label={label + ' ' + name}
                 min={-1}
                 max={1}
                 step={0.01}
                 value={Number(value[i].toFixed(2))}
                 disabled={disabled}
-                onChange={(e) => {
+                onValue={(n) => {
                   dirty.current[i] = true;
-                  onChange(
-                    value.map((v, index) =>
-                      index === i ? Math.max(-1, Math.min(1, +e.target.value)) : v,
-                    ),
-                  );
+                  typed.current = value.map((v, index) => (index === i ? n : v));
+                  onChange(typed.current);
                 }}
-                onBlur={(e) => {
+                onBlur={() => {
                   if (!dirty.current[i]) return;
                   dirty.current[i] = false;
-                  onCommit(
-                    value.map((v, index) =>
-                      index === i ? Math.max(-1, Math.min(1, +e.target.value)) : v,
-                    ),
-                  );
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') e.currentTarget.blur();
+                  onCommit(typed.current ?? value);
                 }}
               />
             </label>
@@ -149,6 +140,7 @@ type WheelFields = {
 };
 function WheelCoordinates({ label, value, disabled, onChange, onCommit }: WheelFields) {
   const dirty = useRef([false, false]);
+  const typed = useRef<number[] | null>(null);
   const position = wheelPosition(value);
   const next = (index: number, n: number) =>
     withLevel(
@@ -160,26 +152,23 @@ function WheelCoordinates({ label, value, disabled, onChange, onCommit }: WheelF
       {['X', 'Y'].map((name, i) => (
         <label key={name}>
           <span>{name}</span>
-          <input
-            type="number"
+          <NumberField
             min={-1}
             max={1}
             step={0.01}
             aria-label={label + ' ' + name}
             value={Number(position[i].toFixed(2))}
             disabled={disabled}
-            onChange={(e) => {
+            onValue={(n) => {
               dirty.current[i] = true;
-              onChange(next(i, Math.max(-1, Math.min(1, +e.target.value))));
+              typed.current = next(i, n);
+              onChange(typed.current);
             }}
-            onBlur={(e) => {
+            onBlur={() => {
               if (dirty.current[i]) {
                 dirty.current[i] = false;
-                onCommit(next(i, Math.max(-1, Math.min(1, +e.target.value))));
+                onCommit(typed.current ?? value);
               }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') e.currentTarget.blur();
             }}
           />
         </label>

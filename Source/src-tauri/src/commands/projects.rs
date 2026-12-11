@@ -31,6 +31,8 @@ pub(crate) fn new_project(
     let next_revision = s.editor.revision + 1;
     s.editor = Editor::new(p);
     s.updates.reset_session();
+    super::agent_draft::clear_draft(&app, &mut s);
+    *state.captions.lock().unwrap() = Default::default();
     s.editor.revision = next_revision;
     s.path = None;
     let _ = fs::remove_file(state.data.join("recovery.cutline"));
@@ -50,6 +52,8 @@ pub(crate) fn open_project(
     let next_revision = s.editor.revision + 1;
     s.editor = Editor::new(p);
     s.updates.reset_session();
+    super::agent_draft::clear_draft(&app, &mut s);
+    *state.captions.lock().unwrap() = Default::default();
     s.editor.revision = next_revision;
     s.path = Some(path);
     let _ = fs::remove_file(state.data.join("recovery.cutline"));
@@ -62,12 +66,14 @@ pub(crate) fn recover_project(
     compact: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     let p = read_project(&state.data.join("recovery.cutline"))?;
+    cancel_all(&state);
     let mut s = state.session.lock().unwrap();
     let next_revision = s.editor.revision + 1;
-    s.editor = Editor::new(p);
+    s.editor = Editor::recovered(p);
     s.updates.reset_session();
+    super::agent_draft::clear_draft(&app, &mut s);
+    *state.captions.lock().unwrap() = Default::default();
     s.editor.revision = next_revision;
-    s.editor.dirty = true;
     s.path = None;
     changed(&app, &mut s).map(|_| response(&s, compact))
 }
@@ -76,15 +82,24 @@ pub(crate) fn save(
     app: tauri::AppHandle,
     state: State<AppState>,
     path: Option<String>,
+    name: Option<String>,
     compact: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     let mut s = state.session.lock().unwrap();
     let path = path
         .or_else(|| s.path.clone())
         .ok_or("Choose a location for this project.")?;
-    save_project(&s.editor.project, Path::new(&path))?;
+    if let Some(name) = name.filter(|name| name != &s.editor.project.name) {
+        let mut project = s.editor.project.clone();
+        project.name = name.chars().take(120).collect();
+        project.validate()?;
+        save_project(&project, Path::new(&path))?;
+        s.editor.commit(project)?;
+    } else {
+        save_project(&s.editor.project, Path::new(&path))?;
+    }
     s.path = Some(path.clone());
-    s.editor.dirty = false;
+    s.editor.mark_saved();
     remember(&state, &s.editor.project.name, &path);
     let _ = fs::remove_file(state.data.join("recovery.cutline"));
     changed(&app, &mut s).map(|_| response(&s, compact))

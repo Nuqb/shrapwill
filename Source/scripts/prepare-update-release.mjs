@@ -21,7 +21,9 @@ const directory = path.resolve(
   process.env.SHRAPWILL_RELEASE_OUTPUT || path.join(sourceRoot, '../Outputs/releases', tag),
 );
 fs.mkdirSync(directory, { recursive: true });
-const editor = path.join(sourceRoot, 'target/release/shrapwill.exe');
+// Package what `tauri build` just produced, including when builds share a target directory.
+const releaseBuild = path.resolve(sourceRoot, process.env.CARGO_TARGET_DIR || 'target', 'release');
+const editor = path.join(releaseBuild, 'shrapwill.exe');
 const launcher = buildLauncher(sourceRoot);
 const files = [
   { name: 'shrapwill.exe', file: editor },
@@ -39,7 +41,7 @@ const files = [
     file: path.join(sourceRoot, 'src-tauri/icons/shrapwill-taskbar-5d076e58.ico'),
   },
 ];
-const installerDirectory = path.join(sourceRoot, 'target/release/bundle/nsis');
+const installerDirectory = path.join(releaseBuild, 'bundle/nsis');
 const suppliedInstaller = process.env.SHRAPWILL_RELEASE_INSTALLER;
 const matches = suppliedInstaller
   ? [path.basename(suppliedInstaller)]

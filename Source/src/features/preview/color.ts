@@ -1,6 +1,6 @@
 import type { Clip, Properties } from '../../types';
 import { effectivePictureSettings } from './pictureSettings.ts';
-import { applyGrade } from './grading.ts';
+import { applyGrade, neutralGrade } from './grading.ts';
 export function opacityAt(c: Clip, frame: number) {
   let a = c.props.opacity;
   const t = c.transition;
@@ -48,6 +48,8 @@ function gradeEffective(rgb: number[], p: ColorProperties) {
 }
 export function makeLut(c: Clip) {
   const properties = effectivePictureSettings(c.props);
+  // All 4,913 entries share a grade. Skip its neutral controls once per cube.
+  if (properties.grade && neutralGrade(properties.grade)) properties.grade = undefined;
   const out = new Uint8Array(17 * 17 * 17 * 3);
   let n = 0;
   for (let b = 0; b < 17; b++)

@@ -1,50 +1,47 @@
 import type { ReactNode } from 'react';
-import type { VideoSettings } from '../../types';
-import { InspectorSection, type PropertyForm } from './InspectorFields';
-export const videoDefaults: VideoSettings = {
-  transformEnabled: true,
-  compositingEnabled: true,
-  flipHorizontal: false,
-  flipVertical: false,
-  heightScale: 1,
-};
+import { videoDefaults } from '../../types';
+import { InspectorSection, SectionSwitch, type PropertyForm } from './InspectorFields';
+export { videoDefaults } from '../../types';
 export function VideoSection({
   title,
   setting,
   form,
   children,
   onReset,
+  open,
+  actions,
 }: {
   title: string;
-  setting: 'transformEnabled' | 'compositingEnabled';
+  setting: 'transformEnabled' | 'compositingEnabled' | 'footageBlurEnabled';
   form: PropertyForm;
   children: ReactNode;
   onReset?: () => void;
+  open?: boolean;
+  actions?: ReactNode;
 }) {
   const video = { ...videoDefaults, ...form.value.video };
   return (
     <InspectorSection
       title={title}
       disabled={form.disabled}
+      open={open}
       onReset={onReset}
+      actions={actions}
       toggle={
-        <button
-          className="inspector-section-switch"
-          role="switch"
-          aria-label={'Enable ' + title}
-          aria-checked={video[setting]}
+        <SectionSwitch
+          title={title}
+          enabled={!!video[setting]}
           disabled={form.disabled}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            form.onCommit({ ...form.value, video: { ...video, [setting]: !video[setting] } });
-          }}
-        >
-          <span />
-        </button>
+          onToggle={(enabled) =>
+            form.onCommit({ ...form.value, video: { ...video, [setting]: enabled } })
+          }
+        />
       }
     >
-      <fieldset className="inspector-section-fields" disabled={form.disabled || !video[setting]}>
+      <fieldset
+        className={`inspector-section-fields${setting === 'transformEnabled' ? ' transform-fields' : ''}`}
+        disabled={form.disabled || !video[setting]}
+      >
         {children}
       </fieldset>
     </InspectorSection>

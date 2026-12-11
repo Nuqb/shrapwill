@@ -57,7 +57,7 @@ const starts = (s, id) =>
     .sort((a, b) => a - b);
 const wait = () => page.waitForTimeout(120);
 const press = async (keys) => {
-  await page.locator('.timeline-caption').click();
+  await page.locator('.ruler').focus();
   await page.keyboard.press(keys);
   await wait();
 };
@@ -71,18 +71,32 @@ const check = async (expected) => {
 };
 await page.waitForSelector('.launcher');
 await call('open_project', { path: fixture });
-await page.locator('.launcher-top>button').click();
+await page.getByRole('button', { name: 'Back to editor' }).click();
 assert.equal((await state()).project.magneticTimeline, false);
 await magnet.hover();
 await page.getByRole('tooltip').waitFor();
-assert.match(await page.getByRole('tooltip').innerText(), /Magnetic timeline.*main track magnet/s);
-assert.match(await page.getByRole('tooltip').innerText(), /Shift\+M/);
+const magnetTip = await page.getByRole('tooltip').innerText();
+assert.match(magnetTip, /Magnetic timeline.*main track magnet/s);
+assert.match(magnetTip, /Shift\+M/);
 await magnet.click();
 await wait();
 await check([0, 30, 60]);
 assert.equal(await magnet.getAttribute('aria-pressed'), 'true');
+const autoRipple = page.locator('.timeline [data-action="auto_ripple"]');
+await autoRipple.click();
+await press('t');
+const withTitle = await state();
+assert.equal(
+  withTitle.project.tracks.flatMap((t) => t.clips).filter((c) => c.title).length,
+  project.tracks.flatMap((t) => t.clips).filter((c) => c.title).length + 1,
+);
+assert.deepEqual(starts(withTitle, main.id), [0, 30, 60]);
+assert.deepEqual(starts(withTitle, audio.id), [0, 30, 60]);
+console.log('PASS: inserting Quick Text with Auto Ripple preserves video and audio cuts');
+await press('Control+z');
+await autoRipple.click();
 await page.getByRole('button', { name: 'Middle, ' + main.name, exact: true }).click();
-await page.keyboard.press('Delete');
+await page.keyboard.press('Backspace');
 await wait();
 await check([0, 30]);
 await press('Control+z');
@@ -119,7 +133,7 @@ await page.mouse.click(box.x + box.width / 2, box.y + 30);
 await wait();
 await check([0, 30, 45, 60]);
 await press('v');
-await page.keyboard.press('Delete');
+await page.keyboard.press('Backspace');
 await wait();
 await check([0, 30, 45]);
 await press('Control+z');
@@ -140,11 +154,29 @@ await press('Shift+m');
 await page
   .getByRole('button', { name: 'Middle, ' + main.name, exact: true })
   .click({ position: { x: 12, y: 30 } });
-await page.keyboard.press('Delete');
+await page.keyboard.press('Backspace');
 await wait();
 await check([0, 60]);
 await press('Shift+m');
 await check([0, 30]);
+// Connected clips: the overlay over the second main clip follows it when the gap closes.
+const connected = page.locator('.timeline [data-action="connected_clips"]');
+await connected.click();
+await wait();
+assert.equal(await connected.getAttribute('aria-pressed'), 'true');
+assert.equal((await state()).project.connectedClips, true);
+await page.getByRole('button', { name: 'First, ' + main.name, exact: true }).click();
+await page.keyboard.press('Backspace');
+await wait();
+s = await state();
+assert.deepEqual(starts(s, main.id), [0]);
+assert.equal(s.project.tracks[0].clips[0].start, 15);
+await page.screenshot({ path: path.join(qa, 'connected-clips.png') });
+await press('Control+z');
+await check([0, 30]);
+await connected.click();
+await wait();
+assert.equal((await state()).project.connectedClips, false);
 const saved = path.join(qa, 'Magnetic-saved.cutline');
 await call('save', { path: saved });
 await call('open_project', { path: saved });
@@ -157,15 +189,16 @@ await page.getByRole('button', { name: 'Keyboard shortcuts', exact: true }).clic
 const settings = page.getByRole('dialog', { name: 'Keyboard shortcuts', exact: true });
 await settings.getByLabel('Search shortcuts').fill('magnetic');
 const row = settings.locator('[data-command="magnetic_timeline"]');
-await row.getByRole('button', { name: /Change .* shortcut 1/ }).click();
+await row.getByRole('button', { name: /Change .* shortcut P$/ }).click();
 await page.keyboard.press('Control+Alt+m');
 await wait();
 await settings.getByRole('button', { name: 'Save shortcuts', exact: true }).click();
 await press('Control+Alt+m');
 assert.equal((await state()).project.magneticTimeline, false);
-await press('Shift+m');
+await press('p');
 assert.equal((await state()).project.magneticTimeline, false);
-await press('Control+Alt+m');
+await press('Shift+m');
+assert.equal((await state()).project.magneticTimeline, true);
 await page.setViewportSize({ width: 1366, height: 768 });
 await magnet.hover();
 await page.getByRole('tooltip').waitFor();
@@ -186,6 +219,7 @@ await fs.writeFile(
         'ordinary delete',
         'linked audio',
         'overlay timing unchanged',
+        'connected clips follow the main track',
         'undo/redo',
         'pointer trim',
         'razor cut and delete',

@@ -22,7 +22,30 @@ export function useVideoEffectControls({ clip, disabled, edit, onDraft }: Effect
     onDraft(null);
   };
   const reset = () => {
-    const next = { ...value, ...neutralVideoEffects };
+    const next = {
+      ...value,
+      ...neutralVideoEffects,
+      effectKnobs: undefined,
+      letterboxCurves: undefined,
+      effectSpeed: undefined,
+      effectPower: undefined,
+      effectGradual: undefined,
+      effectRgb: false,
+      effectBlur: false,
+      effectMask: undefined,
+      effectDisabled: false,
+      effectLoop: undefined,
+      effectDirection: undefined,
+      transparentEffectEdges: false,
+      effectRange: undefined,
+      keyframes: {
+        ...value.keyframes,
+        effectSpeed: undefined,
+        effectPower: undefined,
+        effectGradual: undefined,
+        effectStrength: undefined,
+      },
+    };
     setValue(next);
     void commit(next);
   };

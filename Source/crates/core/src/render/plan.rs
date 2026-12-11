@@ -59,7 +59,7 @@ fn sort_clips(p: &Project, clips: &mut [RenderClip]) {
         .collect();
     clips.sort_by_key(|c| (*order.get(c.track_id.as_str()).unwrap_or(&0), c.clip.start));
 }
-fn render_clip(
+pub fn render_clip(
     p: &Project,
     track: &crate::Track,
     clip: &Clip,
@@ -67,7 +67,7 @@ fn render_clip(
 ) -> Result<Option<RenderClip>, String> {
     let (source, width, height, audio) = clip_source(p, clip, preview)?;
     let audible = audio && clip.audio_enabled && !track.muted;
-    if (track.kind == "video" && !track.visible || track.kind == "audio") && !audible {
+    if (!track.visible || track.kind == "audio") && !audible {
         return Ok(None);
     }
     let ready = !preview
@@ -82,13 +82,37 @@ fn render_clip(
         clip: {
             let mut c = clip.clone();
             c.props = c.props.effective_picture();
+            if !preview
+                && c.props.original_effect.is_empty()
+                && (c.props.shake > 0. || c.props.wave > 0.)
+                && (c.props.transparent_effect_edges
+                    || c.props.effect_direction != crate::EffectDirection::Original
+                    || c.props.effect_loop)
+            {
+                c.props.original_effect = "shrapwill_spatial_motion".into();
+                c.props.effect_knobs = vec![Some(c.props.shake), Some(c.props.wave)];
+                c.props.shake = 0.;
+                c.props.wave = 0.;
+            }
+            if let Some(shape) = c
+                .props
+                .shape_mask
+                .as_deref()
+                .filter(|_| c.props.mask.is_none())
+            {
+                c.props.mask = Some(Box::new(shape.placed_mask(
+                    &c.props,
+                    [f64::from(width), f64::from(height)],
+                    [f64::from(p.width), f64::from(p.height)],
+                )));
+            }
             c
         },
         track_id: track.id.clone(),
-        kind: if track.kind == "video" && !track.visible {
+        kind: if track.kind == "audio" || !track.visible {
             "audio".into()
         } else {
-            track.kind.clone()
+            "video".into()
         },
         source,
         width,
@@ -102,6 +126,9 @@ fn clip_source(
     clip: &Clip,
     preview: bool,
 ) -> Result<(String, u32, u32, bool), String> {
+    if clip.is_effect_layer() {
+        return Ok((String::new(), p.width, p.height, false));
+    }
     if let Some(title) = &clip.title {
         return Ok((
             title

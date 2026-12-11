@@ -18,6 +18,24 @@ const current = async () => (await call('startup')).snapshot;
 const prompt = () => page.getByRole('alertdialog');
 const requestClose = () => call('plugin:event|emit', { event: 'close-requested', payload: null });
 const keep = () => prompt().getByRole('button', { name: /^Keep editing/ });
+if (mode === 'clean' || mode === 'untouched') {
+  await page.waitForSelector('.launcher');
+  await call('open_project', { path: path.join(qa, 'Validation.cutline') });
+  await page.locator('.launcher-top>button').click();
+  await page.locator('[data-action="zoom_in"]').click();
+  assert.equal((await current()).dirty, false);
+  if (mode === 'clean') {
+    await call('edit', { operation: { type: 'rename', name: 'Temporary edit' } });
+    await call('history', { direction: 'undo' });
+    assert.equal((await current()).dirty, false);
+  }
+  const closed = page.waitForEvent('close', { timeout: 10000 });
+  await page.getByRole('button', { name: 'Close window' }).click();
+  await closed;
+  console.log(`PASS: ${mode} project exits directly from the window close button`);
+  await browser.close().catch(() => {});
+  process.exit(0);
+}
 if (mode === 'save-event') {
   await page.waitForSelector('.launcher');
   await call('open_project', { path: path.join(qa, 'Validation.cutline') });

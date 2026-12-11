@@ -1,0 +1,161 @@
+.text-track-header,
+.track-title-row,
+.track-title-sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.text-track-header {
+  flex: 0 0 41px;
+  padding: 0 8px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.text-track-header h2,
+.track-title-sheet h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.track-title-row {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.track-title-current {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.track-title-current small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.track-title-current strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.track-title-row > button {
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 11px;
+}
+
+.track-title-dialog {
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--panel2);
+  color: var(--text);
+  box-shadow: 0 16px 48px #0006;
+}
+
+.track-title-dialog::backdrop {
+  background: #080b1299;
+}
+
+.track-title-sheet {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: inherit;
+  background: var(--panel2);
+}
+
+.track-title-sheet header {
+  margin-bottom: 10px;
+}
+
+.track-title-search {
+  max-width: none;
+  height: 30px;
+  margin-bottom: 8px;
+}
+
+.track-title-search:focus-within {
+  border-color: var(--accent);
+}
+
+.track-title-sheet ul {
+  display: grid;
+  gap: 4px;
+  max-height: min(48vh, 360px);
+  overflow: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.track-title-sheet li button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 6px;
+  border-radius: 6px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.track-title-sheet li button:is(:hover, :focus-visible, [aria-current]) {
+  background: var(--accent-soft);
+}
+
+.track-title-sheet li svg {
+  flex: none;
+  margin-left: auto;
+  color: var(--accent);
+}
+
+.track-title-sample {
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  height: 32px;
+  border-radius: 4px;
+  background: var(--bg);
+  font-size: 19px;
+}
+
+.track-title-sheet p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.text-default-question {
+  display: grid;
+  gap: 14px;
+}
+
+.text-default-question label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.text-default-question .dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.text-default-question button {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}

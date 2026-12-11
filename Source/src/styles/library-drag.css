@@ -1,7 +1,14 @@
 .media-card,
-.title-preset {
+.title-preset,
+.video-effect-preset {
   user-select: none;
   touch-action: none;
+}
+.library-drop-preview.clip-effect-target {
+  inset-block: 2px;
+  height: auto;
+  box-sizing: border-box;
+  border-style: solid;
 }
 .media-card img {
   -webkit-user-drag: none;
@@ -22,13 +29,10 @@
   font-size: 12px;
   box-shadow: 0 4px 16px #0008;
 }
-.library-drag-ghost.can-drop {
-  border-color: var(--accent);
-}
 .library-drop-preview {
   position: absolute;
-  top: 5px;
-  height: 66px;
+  top: 2px;
+  height: 71px;
   z-index: 10;
   pointer-events: none;
   padding: 8px;
@@ -38,4 +42,16 @@
   background: var(--accent-soft);
   color: #fff;
   font-size: 11px;
+}
+/* Placeholder for the track a drop will add, above the existing tracks. */
+.track-row.new-track-preview {
+  background: var(--accent-soft);
+  outline: 1px dashed var(--accent);
+  outline-offset: -1px;
+}
+.track-row.new-track-preview .track-head {
+  background: #262e3d;
+}
+.track-row.new-track-preview .track-name {
+  color: #dce6f5;
 }

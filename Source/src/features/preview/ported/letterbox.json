@@ -1,0 +1,32 @@
+{
+  "kind": "shrapwill_letterbox",
+  "name": "Letterbox Bars",
+  "family": "effect",
+  "status": "shader",
+  "sceneInputs": 1,
+  "knobs": [
+    { "name": "Bar height", "unit": "%", "min": 0, "max": 50, "step": 0.1, "value": 12.8 },
+    { "name": "Animate in", "toggle": true, "min": 0, "max": 1, "step": 1, "value": 0 },
+    {
+      "name": "Slide-in duration",
+      "unit": "s",
+      "enabledBy": 1,
+      "min": 0.05,
+      "max": 5,
+      "step": 0.05,
+      "value": 0.5
+    },
+    { "name": "Animate out", "toggle": true, "min": 0, "max": 1, "step": 1, "value": 0 },
+    {
+      "name": "Slide-out duration",
+      "unit": "s",
+      "enabledBy": 3,
+      "min": 0.05,
+      "max": 5,
+      "step": 0.05,
+      "value": 0.5
+    }
+  ],
+  "preamble": "",
+  "body": "vec4 FUNCNAME(vec2 uv) {\n    float height = hostKnobs[0] < -1.e19 ? 12.8 : clamp(hostKnobs[0], 0., 50.);\n    float rows = floor(iResolution.y * height * 0.01 + 0.5);\n    float edge = min(uv.y, 1. - uv.y) * iResolution.y;\n    return edge < rows ? vec4(0., 0., 0., 1.) : INPUT(uv);\n}"
+}

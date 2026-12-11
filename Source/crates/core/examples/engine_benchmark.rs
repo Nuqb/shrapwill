@@ -58,6 +58,8 @@ fn fixture(count: usize) -> Project {
             preview_path: None,
             thumbnail_path: None,
             missing: false,
+            alpha_codec: None,
+            analysis: Default::default(),
             waveform: (0..1800)
                 .map(|sample| ((sample + i) % 100) as f32 / 100.)
                 .collect::<Vec<_>>()
@@ -66,6 +68,7 @@ fn fixture(count: usize) -> Project {
         .collect();
     project.tracks = (0..4)
         .map(|i| Track {
+            text_default: None,
             id: format!("track-{i}"),
             name: format!("Track {i}"),
             kind: if i % 2 == 0 { "video" } else { "audio" }.into(),

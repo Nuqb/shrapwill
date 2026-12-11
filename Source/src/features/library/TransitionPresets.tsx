@@ -1,20 +1,28 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { TransitionArt } from './TransitionArt';
-import { useEditor } from '../../app/EditorContext';
-import { transitionPresets } from './presets';
+import { useLibraryActions } from './LibraryActionsContext';
 import { PresetCollection } from './PresetCollection';
 import { unavailableOriginal, originalPortNotice } from '../preview/ported/availability';
-export function TransitionPresetCard({
+import { PackCoverArt } from './art/PackCoverArt';
+import { useTransitionPresets, type PackCover } from './packPresets';
+
+export const TransitionPresetCard = memo(function TransitionPresetCard({
   t,
 }: {
   t: {
     kind: string;
     name: string;
+    cover?: PackCover;
   };
 }) {
-  const { applyTransition, previewTransition, presetTuning } = useEditor();
+  const { applyTransition, previewTransition, presetTuning } = useLibraryActions();
   const [active, setActive] = useState(false);
   const unavailable = unavailableOriginal(t.kind);
+  const art = t.cover ? (
+    <PackCoverArt cover={t.cover} name={t.name} />
+  ) : (
+    <TransitionArt kind={t.kind} active={active} duration={presetTuning.transitionSeconds} />
+  );
   return (
     <button
       className={`preset-card transition-preset ${t.kind}`}
@@ -29,23 +37,21 @@ export function TransitionPresetCard({
       onDoubleClick={() => applyTransition(t.kind)}
     >
       <div className="preset-art">
-        {unavailable ? (
-          <span className="transition-port-pending">Port not finished</span>
-        ) : (
-          <TransitionArt kind={t.kind} active={active} duration={presetTuning.transitionSeconds} />
-        )}
+        {unavailable ? <span className="transition-port-pending">Port not finished</span> : art}
       </div>
       <strong>{t.name}</strong>
     </button>
   );
-}
+});
+const transitionId = (t: { kind: string }) => t.kind;
+const renderTransition = (t: { kind: string; name: string; cover?: PackCover }) => (
+  <TransitionPresetCard key={t.kind} t={t} />
+);
 export function TransitionPresets() {
+  const items = useTransitionPresets();
   return (
     <div className="transition-browser">
-      <PresetCollection
-        items={transitionPresets}
-        renderItem={(t) => <TransitionPresetCard key={t.kind} t={t} />}
-      />
+      <PresetCollection items={items} itemId={transitionId} renderItem={renderTransition} />
     </div>
   );
 }

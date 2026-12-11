@@ -1,0 +1,1181 @@
+{
+  "clipMotionShaderPacks": [
+    "28_3D_Screens_Out",
+    "28_3D_Screens_in",
+    "28_Bar_Lift",
+    "28_Black_Flash_Motion",
+    "28_Black_Flash_Out",
+    "28_Black_Flash_Vanish",
+    "28_Blaze_Burst",
+    "28_Blaze_Horizon_Motion",
+    "28_Blaze_Vanish",
+    "28_Blazing_Demon",
+    "28_Blazing_Skull",
+    "28_Blood_Curtain",
+    "28_Blood_Moon_Raptor",
+    "28_Blue_Flame_Motion",
+    "28_Blur_In_Motion_In",
+    "28_Blur_Resolve",
+    "28_Brush_Stroke_Motion",
+    "28_Burning_Entity",
+    "28_Burning_Phantom",
+    "28_Burning_Souls",
+    "28_Cinema_Glow_Motion",
+    "28_Classic_Cinema",
+    "28_Collision_In",
+    "28_Crimson_Demon",
+    "28_Crystal_Glints_Motion",
+    "28_Cursed_Pumpkin",
+    "28_Cursor_Drag_Out",
+    "28_Cursor_Drag_Up_Motion",
+    "28_Cut_It_Off_out",
+    "28_Cyber_Chain_Motion",
+    "28_Dark_Prophecy",
+    "28_Data_Disperse",
+    "28_Diamond_Bling_Blur_In",
+    "28_Diamond_Bling_Blur_Out",
+    "28_Digital_Crash",
+    "28_Digital_Zoom",
+    "28_Dual_Flip_Motion",
+    "28_Dynamic_Pull_Zoom_Motion",
+    "28_Electric_Blast_Motion",
+    "28_Energy_Core_Motion",
+    "28_Energy_Dissolve",
+    "28_Expand_In",
+    "28_Expand_Out",
+    "28_Film_Distress",
+    "28_Film_Reveal_Motion",
+    "28_Flash_Bounce_Motion",
+    "28_Flip_Flash_Cut_Out",
+    "28_Flip_Through_Motion",
+    "28_Frame_Split_Pop_Motion",
+    "28_Ghost_Impact",
+    "28_Ghostly_Reach",
+    "28_Glitch_Bones",
+    "28_Glitch_Dissolve",
+    "28_Glitch_Down_Sweep",
+    "28_Glitch_Entrance_Motion",
+    "28_Glow_Spill",
+    "28_Gravity_Bounce_Flow_Motion",
+    "28_Grid_Build",
+    "28_Haunted_Eyes",
+    "28_Heart_Converge",
+    "28_Heart_Galaxy_Motion",
+    "28_Heart_Halo_Motion",
+    "28_Heart_Motion_in",
+    "28_Heartbeat_Burst_Motion",
+    "28_Hellfire_Claw",
+    "28_Hellfire_Skull",
+    "28_Image_Carousel_Motion",
+    "28_Infinite_Shift_Motion",
+    "28_Ink_Bloom_Motion",
+    "28_Ink_Veil",
+    "28_Lens_Focus",
+    "28_Light_Bloom_In_Motion",
+    "28_Light_Cracks_In",
+    "28_Lightning_Zoom_in",
+    "28_Line_Fade",
+    "28_Liquid_Glow_motion",
+    "28_Love_Burst_Motion",
+    "28_Luminous_In_Motion",
+    "28_Matrix_Flip_Motion",
+    "28_Motion_3D_Ring_Spin_In",
+    "28_Motion_3D_Slideshow_1",
+    "28_Motion_3D_Slideshow_2",
+    "28_Motion_3D_Slideshow_3",
+    "28_Motion_3D_Slideshow_4",
+    "28_Motion_3D_Slideshow_5",
+    "28_Motion_3D_Slideshow_6",
+    "28_Motion_Arc_Slide_In",
+    "28_Motion_Arc_Slide_Out",
+    "28_Motion_Film_Roll_In",
+    "28_Motion_Film_Roll_Out",
+    "28_Motion_Glitch_Intro",
+    "28_Motion_Glitter_Shine_In",
+    "28_Motion_Glow_Ink_In",
+    "28_Motion_Glow_Ink_Out",
+    "28_Motion_Horizontal_Reel_Out",
+    "28_Motion_In_Black_Hole_In",
+    "28_Motion_In_Blinds_Slide",
+    "28_Motion_In_Blue_Fire",
+    "28_Motion_In_Blur_In",
+    "28_Motion_In_Blurry_Ejection",
+    "28_Motion_In_Box_Zoom",
+    "28_Motion_In_Brush",
+    "28_Motion_In_Camera_Shutter",
+    "28_Motion_In_Card_Spin",
+    "28_Motion_In_Cinematic",
+    "28_Motion_In_Clockewise_Wipe",
+    "28_Motion_In_Cross_Split",
+    "28_Motion_In_Cut_Off",
+    "28_Motion_In_Cyber_Skull",
+    "28_Motion_In_Diagonal_Slide_In",
+    "28_Motion_In_Drag_Down_Right",
+    "28_Motion_In_Evaporate",
+    "28_Motion_In_Evil_Stare",
+    "28_Motion_In_Eyes_Shuttle",
+    "28_Motion_In_Film_Flash",
+    "28_Motion_In_Flaming_Skeleton",
+    "28_Motion_In_Flash_Cut",
+    "28_Motion_In_Flash_Drop_in",
+    "28_Motion_In_Flash_In",
+    "28_Motion_In_Flash_Open",
+    "28_Motion_In_Flashing_Skull",
+    "28_Motion_In_Fluorescent_Shrinkage",
+    "28_Motion_In_Gate_Of_The_Abyss",
+    "28_Motion_In_Golden_Magic",
+    "28_Motion_In_Grayscale_Fade",
+    "28_Motion_In_Grid_Reveal",
+    "28_Motion_In_Halftone_Ring",
+    "28_Motion_In_Heart_Zoom",
+    "28_Motion_In_Horizontal_Reel",
+    "28_Motion_In_Ink_Bloom",
+    "28_Motion_In_Ink_Spread",
+    "28_Motion_In_Interleave_Open",
+    "28_Motion_In_Leaf_Sweep",
+    "28_Motion_In_Light_Leaks",
+    "28_Motion_In_Light_Streak_Traverse",
+    "28_Motion_In_MG_Motion",
+    "28_Motion_In_Melt_In",
+    "28_Motion_In_Messenger_of_Hell",
+    "28_Motion_In_Movie_Action",
+    "28_Motion_In_Multipe_Open",
+    "28_Motion_In_Old_TV_Intro",
+    "28_Motion_In_Page_Flip_1",
+    "28_Motion_In_Paper_Fold",
+    "28_Motion_In_Photo_Slide",
+    "28_Motion_In_Pixel_In",
+    "28_Motion_In_Pixel_Zoom",
+    "28_Motion_In_Psychedelic_Ghosts",
+    "28_Motion_In_Pulse_Opening",
+    "28_Motion_In_RGB_Drop_in",
+    "28_Motion_In_Real_Door_And_Window",
+    "28_Motion_In_Retro_Zombie",
+    "28_Motion_In_Ring_Spin",
+    "28_Motion_In_Round_Open",
+    "28_Motion_In_Scarlet_Bat_Night",
+    "28_Motion_In_Scary_Pack",
+    "28_Motion_In_Screen_Expand",
+    "28_Motion_In_Screen_Flicker",
+    "28_Motion_In_Scroll_Up",
+    "28_Motion_In_Shard_Rollover",
+    "28_Motion_In_Slice_Offset",
+    "28_Motion_In_Space_Rotation",
+    "28_Motion_In_Speed_Rush",
+    "28_Motion_In_Spin_Open",
+    "28_Motion_In_Stuck_Loading",
+    "28_Motion_In_Swing_Left",
+    "28_Motion_In_TV_Glitch_1",
+    "28_Motion_In_Tap_Interaction",
+    "28_Motion_In_Tear_Paper_Recovery",
+    "28_Motion_In_Terrifying_Pumpkin_Face",
+    "28_Motion_In_Tilted_Slide_Motion",
+    "28_Motion_In_Train_Left",
+    "28_Motion_In_Train_Right",
+    "28_Motion_In_Triple_Slide",
+    "28_Motion_In_Waves_Crashing",
+    "28_Motion_In_Zoom_Flash",
+    "28_Motion_Out_Arcane_Closing",
+    "28_Motion_Out_Black_Hole_Out",
+    "28_Motion_Out_Blur_out_01",
+    "28_Motion_Out_Box_Zoom",
+    "28_Motion_Out_Brick_Fly",
+    "28_Motion_Out_Brush",
+    "28_Motion_Out_Cinematic",
+    "28_Motion_Out_Circle_Collapse",
+    "28_Motion_Out_Clockewise_Wipe",
+    "28_Motion_Out_Cross_Zoom",
+    "28_Motion_Out_Dissolve_Left",
+    "28_Motion_Out_Expand_Closing",
+    "28_Motion_Out_Flash_Close",
+    "28_Motion_Out_Flash_Cut",
+    "28_Motion_Out_Flash_Out",
+    "28_Motion_Out_Flip_Card_2",
+    "28_Motion_Out_Fly_Away",
+    "28_Motion_Out_Fly_Close",
+    "28_Motion_Out_Four_Screen_Slide",
+    "28_Motion_Out_Glitch_Blocks",
+    "28_Motion_Out_Glitch_Intro",
+    "28_Motion_Out_Gold_Sand",
+    "28_Motion_Out_Grayscale_Fade",
+    "28_Motion_Out_High_Tech_Out",
+    "28_Motion_Out_Ink_Bloom",
+    "28_Motion_Out_Ink_Spread",
+    "28_Motion_Out_Leaf_Sweep",
+    "28_Motion_Out_Lens_Zoom",
+    "28_Motion_Out_Light_Glides",
+    "28_Motion_Out_Like_Shower_1",
+    "28_Motion_Out_Like_Shower_2",
+    "28_Motion_Out_MG_Motion",
+    "28_Motion_Out_Magic_Fade",
+    "28_Motion_Out_Magic_Particles",
+    "28_Motion_Out_Matrices_Out",
+    "28_Motion_Out_Old_TV_outro",
+    "28_Motion_Out_Page_Flip_1",
+    "28_Motion_Out_Page_Turn",
+    "28_Motion_Out_Paper_Flatten",
+    "28_Motion_Out_Paper_Fold",
+    "28_Motion_Out_Paper_Tear",
+    "28_Motion_Out_Particle_Dissipation",
+    "28_Motion_Out_Pixel_Out",
+    "28_Motion_Out_Prism_Closing",
+    "28_Motion_Out_Pulse_Close",
+    "28_Motion_Out_RGB_Signal",
+    "28_Motion_Out_Rectangle_Fade",
+    "28_Motion_Out_Rectangular_Glow",
+    "28_Motion_Out_Roll_Up",
+    "28_Motion_Out_Round_Closing",
+    "28_Motion_Out_Scan_Out",
+    "28_Motion_Out_Smash_ripples",
+    "28_Motion_Out_Speed_Rush",
+    "28_Motion_Out_Spin_Close",
+    "28_Motion_Out_Splash_Screen",
+    "28_Motion_Out_Split_Movement",
+    "28_Motion_Out_Streamer",
+    "28_Motion_Out_Subtle_Zoom",
+    "28_Motion_Out_TV_CRT",
+    "28_Motion_Out_TV_Glitch_2",
+    "28_Motion_Out_TV_Glitch_3",
+    "28_Motion_Out_TV_Shutdown",
+    "28_Motion_Out_Triple_Slide",
+    "28_Motion_Page_Flip_In",
+    "28_Motion_Page_Flip_Out",
+    "28_Motion_Paper_Fold_In",
+    "28_Motion_Particle_Gather_In",
+    "28_Motion_Particle_Zoom_In",
+    "28_Motion_Particle_Zoom_Out",
+    "28_Motion_Shattered_Glass_In",
+    "28_Motion_Shattered_Glass_Out",
+    "28_Motion_Sparkle_Burst_In",
+    "28_Motion_Star_Dissolve_Out",
+    "28_Motion_Starlight_Spark_In",
+    "28_Motion_Torn_Paper_Out",
+    "28_Motion_Wave_Flip_In",
+    "28_Multi_Image_Stack_Motion",
+    "28_Orbit_Flip_Motion",
+    "28_Overexpose_Fade",
+    "28_Pane_Assemble",
+    "28_Panel_Flip_In_Motion",
+    "28_Panel_Rotate",
+    "28_Photo_Burst_Motion",
+    "28_Photo_Cluster_Motion",
+    "28_Photo_Spread_Out",
+    "28_Photo_Spread_in",
+    "28_Photo_Stacking_Motion",
+    "28_Pink_Heartbeat_Motion",
+    "28_Pink_Spark_In",
+    "28_Pixel_Galaxy_Moiton",
+    "28_Pixel_Rise",
+    "28_Pixel_Spread",
+    "28_Pumpkin_Flicker",
+    "28_Pumpkin_Glitch",
+    "28_Pumpkin_Zoom",
+    "28_Quad_Frame_Out",
+    "28_Quad_Frame_Slide_Motion",
+    "28_Ray_Scan_FK",
+    "28_Retro_Arcade_Motion",
+    "28_Retro_Glitch_01_1",
+    "28_Ring_Dissolve",
+    "28_Ripple_Surge",
+    "28_Rotate_Flip_Motion",
+    "28_Scanline_Surge",
+    "28_Scarlet_Rush",
+    "28_Scroll_Selector_Motion",
+    "28_Section_In_Motion",
+    "28_Section_Out",
+    "28_Segmented_Slide_Motion",
+    "28_Shattered_Out",
+    "28_Shine_In_Motion",
+    "28_Signal_Glitch_Motion",
+    "28_Signal_Void",
+    "28_Skull_Flame",
+    "28_Skull_Ignition",
+    "28_Skull_Wraith",
+    "28_Slide_And_Exit",
+    "28_Slide_And_Magnify_Motion",
+    "28_Slide_And_Move_Motion",
+    "28_Slide_And_Shrink",
+    "28_Slide_Layer_In_Motion",
+    "28_Spectrum_Align",
+    "28_Spin_Motion_Motion",
+    "28_Spin_Reveal_Out",
+    "28_Spirit_Veil",
+    "28_Split_Montage",
+    "28_Star_Sparkle_Motion",
+    "28_Starlight_Burst_in",
+    "28_Stretch_Blur",
+    "28_Swipe_Down_Out",
+    "28_Swipe_Up_Motion",
+    "28_Tile_Bounce",
+    "28_Tile_Unfold",
+    "28_Unfold_Fade_Out",
+    "28_Unfold_Reveal_In_Motion",
+    "28_Vertical_Strip_Return",
+    "28_Warm_Fade",
+    "28_White_Brush_Motion",
+    "28_Y2K_Hearts_Motion"
+  ],
+  "textAnimations": [
+    {
+      "pack": "27_27_text_in_Glitch_Typewriter",
+      "status": "unavailable",
+      "effectId": "952062E5-8D7C-4242-8674-80F903313BD7",
+      "reason": "Uses a text effect program that is not available."
+    },
+    {
+      "pack": "27_Typing_Cursor_2",
+      "status": "unavailable",
+      "motionGraphics": "Char_Cursor_02",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_in_Appearing_Verbatim",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_09",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_in_Boom",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Bounce_to_zoom_in_1",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Bounce_to_zoom_out_1",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Center_Gradually_Appears",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_41",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_in_Character_Fluctuation_Amplification",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_25",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_in_Character_Page_Roll-in",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_43",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_in_Characters_Flash_In",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_06",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_in_Cinema_style",
+      "status": "unavailable",
+      "reason": "Animates individual characters, which titles do not support yet."
+    },
+    {
+      "pack": "27_text_in_Clockwise_rotate",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Clockwise_rotate_to_zoom_in_1",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Counter_clockwise_rotate",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Doomo_Design",
+      "status": "unavailable",
+      "reason": "Animates individual characters, which titles do not support yet."
+    },
+    {
+      "pack": "27_text_in_Down_Dir_Insert",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_in_Down_Insert",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_in_Drop1",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_in_Enlarge_and_Pop_Out",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_20",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_in_Erase",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_in_Fly_to_zoom_in",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Forward_Rotation_Appears",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_13",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_in_Left_Dir_Insert",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_in_Left_Roll",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_in_Left_Side_Flips_In",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_42",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_in_LinearWipe",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_in_Move_to_Right",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Move_to_left",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Move_to_lower_left",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Move_to_lower_right",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Move_to_upper_left",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Move_to_upper_right",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Pinwheel",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_in_Pixelate",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_in_Push",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_in_Quick_Single_Blur",
+      "status": "unavailable",
+      "reason": "Animates individual characters, which titles do not support yet."
+    },
+    {
+      "pack": "27_text_in_Random",
+      "status": "unavailable",
+      "reason": "Animates individual characters, which titles do not support yet."
+    },
+    {
+      "pack": "27_text_in_Random_2",
+      "status": "unavailable",
+      "reason": "Animates individual characters, which titles do not support yet."
+    },
+    {
+      "pack": "27_text_in_Right_Dir_Insert",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_in_Right_Roll",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_in_Rotate_to_zoom_in_1",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Rotate_to_zoom_in_2",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Round_zoom_out",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_in_Single-word_Enlargement",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_04",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_in_Single_Character_Gathers",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_21",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_in_Skew_right_split",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_in_Stretch_in_and_zoom_in_1",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Stretch_in_and_zoom_in_2",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Stretch_to_right",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_String_Blur",
+      "status": "unavailable",
+      "reason": "Animates individual characters, which titles do not support yet."
+    },
+    {
+      "pack": "27_text_in_Typewriter_Appears",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_05",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_in_Typewriter_Pops_Out",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_01",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_in_Typewriter_Upwards",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_08",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_in_Up_Insert",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_in_Upper-left_Flip_Appears",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_16",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_in_Vertical_Rotation_Appears",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_23",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_in_Zoom_in",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Zoom_in_1",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Zoom_in_to_the_left",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Zoom_in_to_the_right",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Zoom_in_to_the_top",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Zoom_out",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Zoom_out_3",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_Zoom_out_to_the_right",
+      "status": "motion"
+    },
+    {
+      "pack": "27_text_in_blur_in",
+      "status": "unavailable",
+      "effectId": "D5067273-E8DB-40F2-7622-A484A63B72BB",
+      "reason": "Uses a text effect program that is not available."
+    },
+    {
+      "pack": "27_text_in_retro_typewriter",
+      "status": "unavailable",
+      "effectId": "8FC3A93A-1161-4ED4-93DC-EA5C97115024",
+      "reason": "Uses a text effect program that is not available."
+    },
+    {
+      "pack": "27_text_in_snow_drifts_in",
+      "status": "unavailable",
+      "effectId": "9D637201-99D9-4CCE-8B5F-EFD0CF0560A2",
+      "reason": "Uses a text effect program that is not available."
+    },
+    {
+      "pack": "27_text_in_twisted_in",
+      "status": "unavailable",
+      "effectId": "A960E49F-54B3-4EBB-88CC-9518091BCE8B",
+      "reason": "Uses a text effect program that is not available."
+    },
+    {
+      "pack": "27_text_out_Characters_Disappear",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_05",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_out_Disappear_Verbatim",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_09",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_out_Doomo_Design",
+      "status": "unavailable",
+      "reason": "Animates individual characters, which titles do not support yet."
+    },
+    {
+      "pack": "27_text_out_Down_Dir_Insert",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_out_Forward_Rotation_Disappears",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_13",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_out_Left_Dir_Insert",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_out_Lightning_Flashes_Out",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_07",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_out_Pinwheel",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_out_Random",
+      "status": "unavailable",
+      "reason": "Animates individual characters, which titles do not support yet."
+    },
+    {
+      "pack": "27_text_out_Random_Flashing_Out",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_32",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_out_RichTick",
+      "status": "unavailable",
+      "reason": "Animates individual characters, which titles do not support yet."
+    },
+    {
+      "pack": "27_text_out_Roll_clockwise",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_out_Rotate_Downwards",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_10",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_out_Single_Character_Separates",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_21",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_out_Skew_right_split",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_out_Twrl",
+      "status": "unavailable",
+      "reason": "Uses a built-in text animation program that is not available."
+    },
+    {
+      "pack": "27_text_out_Type_Writer",
+      "status": "unavailable",
+      "reason": "Animates individual characters, which titles do not support yet."
+    },
+    {
+      "pack": "27_text_out_Typewriter_Pops_Away",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_01",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_out_Upper-left_Flip_Disappears",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_16",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    },
+    {
+      "pack": "27_text_out_Upward_Flip_Disappears",
+      "status": "unavailable",
+      "motionGraphics": "MG_2d_15",
+      "reason": "Animates text with a motion graphics template that is not available yet."
+    }
+  ],
+  "voiceEffects": [
+    {
+      "pack": "15_Big_Room",
+      "status": "mapped",
+      "parameters": {
+        "Count": 2,
+        "EchoDelay": 350,
+        "EchoGain": 0.5,
+        "EnableEcho": 0,
+        "EnablePhone": 0,
+        "ReverbEnable": 1,
+        "ReverbLevel": 5,
+        "ReverbType": 1
+      },
+      "voiceFilter": "large-room",
+      "note": "Reverb type 1 at level 5 is the large-room preset."
+    },
+    {
+      "pack": "15_Echo",
+      "status": "mapped",
+      "parameters": {
+        "Count": 1,
+        "EchoDelay": 350,
+        "EchoGain": 0.5,
+        "EnableEcho": 1,
+        "EnablePhone": 0,
+        "ReverbEnable": 0,
+        "ReverbLevel": 5,
+        "ReverbType": 1
+      },
+      "voiceFilter": "echo",
+      "note": "Echo delay 350 ms and gain 0.5 map to aecho delay 350 and decay 0.5."
+    },
+    {
+      "pack": "15_Lobby",
+      "status": "mapped",
+      "parameters": {
+        "Count": 2,
+        "EchoDelay": 350,
+        "EchoGain": 0.5,
+        "EnableEcho": 0,
+        "EnablePhone": 0,
+        "ReverbEnable": 1,
+        "ReverbLevel": 5,
+        "ReverbType": 2
+      },
+      "voiceFilter": "lobby",
+      "note": "Reverb type 2 at level 5 is the lobby preset."
+    },
+    {
+      "pack": "15_Phone",
+      "status": "mapped",
+      "parameters": {
+        "Count": 3,
+        "EchoDelay": 350,
+        "EchoGain": 0.5,
+        "EnableEcho": 0,
+        "EnablePhone": 1,
+        "ReverbEnable": 0,
+        "ReverbLevel": 5,
+        "ReverbType": 1
+      },
+      "voiceFilter": "telephone",
+      "note": "Phone band-limit maps to the 300-3400 Hz telephone preset."
+    },
+    {
+      "pack": "15_Small_Room",
+      "status": "mapped",
+      "parameters": {
+        "Count": 2,
+        "EchoDelay": 350,
+        "EchoGain": 0.5,
+        "EnableEcho": 0,
+        "EnablePhone": 0,
+        "ReverbEnable": 1,
+        "ReverbLevel": 5,
+        "ReverbType": 0
+      },
+      "voiceFilter": "small-room",
+      "note": "Reverb type 0 at level 5 is the small-room preset."
+    },
+    {
+      "pack": "15_voice_change_audio_corridor",
+      "status": "mapped",
+      "parameters": {
+        "level": 10
+      },
+      "voiceFilter": "corridor",
+      "note": "Default level 10 is the corridor preset."
+    },
+    {
+      "pack": "15_voice_change_cave",
+      "status": "mapped",
+      "parameters": {
+        "level_reverb": 10,
+        "level_drop": 7
+      },
+      "voiceFilter": "cave",
+      "note": "Default reverb 10 and drop 7 are the cave preset."
+    },
+    {
+      "pack": "15_voice_change_child",
+      "status": "mapped",
+      "parameters": {
+        "VoiceChange_Type": 3
+      },
+      "voiceCharacter": "child",
+      "note": "Fixed type; +5 semitones."
+    },
+    {
+      "pack": "15_voice_change_church",
+      "status": "mapped",
+      "parameters": {},
+      "voiceFilter": "church",
+      "note": "No parameters."
+    },
+    {
+      "pack": "15_voice_change_circular",
+      "status": "unavailable",
+      "parameters": {
+        "position_level": 0,
+        "speed_level": 0
+      },
+      "reason": "Circular panning with position and speed controls has no equivalent built-in voice preset."
+    },
+    {
+      "pack": "15_voice_change_deep",
+      "status": "mapped",
+      "parameters": {
+        "level": 5
+      },
+      "voiceCharacter": "deep",
+      "note": "Default level 5 is a -5 semitone shift."
+    },
+    {
+      "pack": "15_voice_change_desert",
+      "status": "mapped",
+      "parameters": {
+        "effect_type": 4
+      },
+      "voiceFilter": "desert",
+      "note": "Fixed type."
+    },
+    {
+      "pack": "15_voice_change_echo",
+      "status": "mapped",
+      "parameters": {
+        "Mode": 1
+      },
+      "voiceFilter": "echo",
+      "note": "Single-mode surround echo maps to the echo preset."
+    },
+    {
+      "pack": "15_voice_change_electrical",
+      "status": "mapped",
+      "parameters": {
+        "level": 7
+      },
+      "voiceFilter": "electrical",
+      "note": "Default level 7 is the electrical preset."
+    },
+    {
+      "pack": "15_voice_change_evil",
+      "status": "mapped",
+      "parameters": {
+        "level": 7
+      },
+      "voiceCharacter": "evil",
+      "note": "Default level 7 is the evil preset (-7 semitones with echo)."
+    },
+    {
+      "pack": "15_voice_change_forest",
+      "status": "mapped",
+      "parameters": {
+        "effect_type": 2
+      },
+      "voiceFilter": "forest",
+      "note": "Fixed type."
+    },
+    {
+      "pack": "15_voice_change_glacier",
+      "status": "mapped",
+      "parameters": {
+        "effect_type": 3
+      },
+      "voiceFilter": "glacier",
+      "note": "Fixed type."
+    },
+    {
+      "pack": "15_voice_change_haas",
+      "status": "mapped",
+      "parameters": {
+        "Mode": 0
+      },
+      "voiceFilter": "haas",
+      "note": "Fixed mode; 18 ms inter-channel delay."
+    },
+    {
+      "pack": "15_voice_change_helium",
+      "status": "mapped",
+      "parameters": {
+        "level": 0
+      },
+      "voiceCharacter": "helium",
+      "note": "Level 0 default is the +10 semitone helium preset."
+    },
+    {
+      "pack": "15_voice_change_man",
+      "status": "mapped",
+      "parameters": {
+        "VoiceChange_Type": 1
+      },
+      "voiceCharacter": "man",
+      "note": "Fixed type; -3 semitones."
+    },
+    {
+      "pack": "15_voice_change_megaphone",
+      "status": "mapped",
+      "parameters": {
+        "level_strength": 10
+      },
+      "voiceFilter": "megaphone",
+      "note": "Default strength 10 is the megaphone preset."
+    },
+    {
+      "pack": "15_voice_change_phonograph",
+      "status": "mapped",
+      "parameters": {
+        "level_strength": 10
+      },
+      "voiceFilter": "phonograph",
+      "note": "Default strength 10 is the phonograph preset."
+    },
+    {
+      "pack": "15_voice_change_radio",
+      "status": "mapped",
+      "parameters": {
+        "VoiceChange_Type": 9
+      },
+      "voiceFilter": "radio",
+      "note": "Fixed type."
+    },
+    {
+      "pack": "15_voice_change_rain",
+      "status": "mapped",
+      "parameters": {
+        "effect_type": 0
+      },
+      "voiceFilter": "rain",
+      "note": "Fixed type."
+    },
+    {
+      "pack": "15_voice_change_roadside",
+      "status": "mapped",
+      "parameters": {
+        "effect_type": 5
+      },
+      "voiceFilter": "roadside",
+      "note": "Fixed type."
+    },
+    {
+      "pack": "15_voice_change_robot",
+      "status": "mapped",
+      "parameters": {
+        "VoiceChange_Type": 11
+      },
+      "voiceCharacter": "robot",
+      "note": "Fixed type."
+    },
+    {
+      "pack": "15_voice_change_robot2",
+      "status": "mapped",
+      "parameters": {
+        "VoiceChange_Type": 12
+      },
+      "voiceCharacter": "robot-2",
+      "note": "Fixed type."
+    },
+    {
+      "pack": "15_voice_change_rotating",
+      "status": "mapped",
+      "parameters": {
+        "level": 5
+      },
+      "voiceFilter": "rotating",
+      "note": "Default level 5 is a 0.5 Hz rotation."
+    },
+    {
+      "pack": "15_voice_change_trembling",
+      "status": "mapped",
+      "parameters": {
+        "level_frequency": 7,
+        "level_amplitude": 9
+      },
+      "voiceFilter": "trembling",
+      "note": "Default frequency 7 and amplitude 9 are the trembling preset."
+    },
+    {
+      "pack": "15_voice_change_vinyl",
+      "status": "mapped",
+      "parameters": {
+        "level_strength": 10,
+        "level_noise": 7
+      },
+      "voiceFilter": "vinyl",
+      "note": "Default strength 10 is the vinyl preset; the noise layer (7) is not added."
+    },
+    {
+      "pack": "15_voice_change_walkie_talkie",
+      "status": "mapped",
+      "parameters": {
+        "level": 10
+      },
+      "voiceFilter": "walkie-talkie",
+      "note": "Default level 10 is the walkie-talkie preset."
+    },
+    {
+      "pack": "15_voice_change_water",
+      "status": "mapped",
+      "parameters": {
+        "VoiceChange_Type": 10
+      },
+      "voiceCharacter": "water",
+      "note": "Fixed type."
+    },
+    {
+      "pack": "15_voice_change_wind",
+      "status": "mapped",
+      "parameters": {
+        "effect_type": 1
+      },
+      "voiceFilter": "wind",
+      "note": "Fixed type."
+    },
+    {
+      "pack": "15_voice_change_woman",
+      "status": "mapped",
+      "parameters": {
+        "VoiceChange_Type": 2
+      },
+      "voiceCharacter": "woman",
+      "note": "Fixed type; +3 semitones."
+    }
+  ],
+  "portraitSegmentation": [
+    {
+      "pack": "14_14_Afterimage_1",
+      "name": "Afterimage 1",
+      "program": "HumanPhantomClone",
+      "owner": "shader-effects importer",
+      "reason": "Needs the clone/afterimage/border compositing stages around segmentation, not only the mask."
+    },
+    {
+      "pack": "14_14_Clone_1",
+      "name": "Clone 1",
+      "program": "Human_CloneUnfold",
+      "owner": "shader-effects importer",
+      "reason": "Needs the clone/afterimage/border compositing stages around segmentation, not only the mask."
+    },
+    {
+      "pack": "14_14_Clone_Ghost",
+      "name": "Clone Ghost",
+      "program": "Human_CloneColor",
+      "owner": "shader-effects importer",
+      "reason": "Needs the clone/afterimage/border compositing stages around segmentation, not only the mask."
+    },
+    {
+      "pack": "14_14_Clone_to_Left",
+      "name": "Clone to Left",
+      "program": "Human_CloneLeftWing",
+      "owner": "shader-effects importer",
+      "reason": "Needs the clone/afterimage/border compositing stages around segmentation, not only the mask."
+    },
+    {
+      "pack": "14_Human_Border",
+      "name": "Human Border",
+      "program": "Human_Border",
+      "owner": "shader-effects importer",
+      "reason": "Needs the clone/afterimage/border compositing stages around segmentation, not only the mask."
+    },
+    {
+      "pack": "14_Texture_Outline_1",
+      "name": "Paper Stroke 01",
+      "program": "Texture Outline 1",
+      "owner": "shader-effects importer",
+      "reason": "Needs the clone/afterimage/border compositing stages around segmentation, not only the mask."
+    },
+    {
+      "pack": "14_Texture_Outline_2",
+      "name": "Paper Stroke 02",
+      "program": "Texture Outline 2",
+      "owner": "shader-effects importer",
+      "reason": "Needs the clone/afterimage/border compositing stages around segmentation, not only the mask."
+    },
+    {
+      "pack": "14_Texture_Outline_4",
+      "name": "Paper Stroke 04",
+      "program": "Texture Outline 4",
+      "owner": "shader-effects importer",
+      "reason": "Needs the clone/afterimage/border compositing stages around segmentation, not only the mask."
+    },
+    {
+      "pack": "14_Texture_Outline_5",
+      "name": "Paper Stroke 05",
+      "program": "Texture Outline 5",
+      "owner": "shader-effects importer",
+      "reason": "Needs the clone/afterimage/border compositing stages around segmentation, not only the mask."
+    },
+    {
+      "pack": "14_Texture_Outline_6",
+      "name": "Paper Stroke 06",
+      "program": "Texture Outline 6",
+      "owner": "shader-effects importer",
+      "reason": "Needs the clone/afterimage/border compositing stages around segmentation, not only the mask."
+    }
+  ]
+}

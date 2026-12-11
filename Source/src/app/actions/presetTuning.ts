@@ -8,7 +8,7 @@ export type PresetTuning = {
 export const defaultPresetTuning: PresetTuning = {
   transitionSeconds: 2,
   filterStrength: 0.6,
-  effectStrength: 0.6,
+  effectStrength: 1,
 };
 export function tunePreviewPlan(plan: RenderPlan, source: PreviewSource): RenderPlan {
   if (source.kind !== 'preset') return plan;
@@ -35,7 +35,10 @@ export function tunePreviewPlan(plan: RenderPlan, source: PreviewSource): Render
     ...plan,
     clips: plan.clips.map((rc) => ({
       ...rc,
-      clip: { ...rc.clip, props: { ...rc.clip.props, [key]: source.strength ?? 0.6 } },
+      clip: {
+        ...rc.clip,
+        props: { ...rc.clip.props, [key]: source.strength ?? defaultPresetTuning[key] },
+      },
     })),
   };
 }

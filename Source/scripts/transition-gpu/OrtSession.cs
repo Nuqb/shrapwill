@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-// Public ONNX C ABI only; no Filmora algorithms or proprietary DLLs are loaded.
+// Public ONNX C ABI only; no third-party algorithms or proprietary DLLs are loaded.
 internal sealed class OrtSession : IDisposable
 {
     [DllImport("onnxruntime.dll", CallingConvention=CallingConvention.Winapi)] static extern IntPtr OrtGetApiBase();

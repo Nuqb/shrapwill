@@ -1,4 +1,4 @@
-import { overlayMotion } from '../../features/overlays/motion';
+import { dropdownMotion } from '../../features/motion/expandCollapse';
 import { durationOf } from '../../types';
 import { ShortcutHint } from '../../ShortcutUI';
 import { useEditor } from '../EditorContext';
@@ -31,7 +31,22 @@ export function EditMenu() {
       </button>
       <hr />
       <button disabled={!durationOf(p)} onClick={split}>
-        Split at playhead <ShortcutHint action="split" />
+        Split clips at playhead <ShortcutHint action="split" />
+      </button>
+      <button disabled={!durationOf(p)} onClick={() => runAction('split_select_right')}>
+        Split and select right <ShortcutHint action="split_select_right" />
+      </button>
+      <button disabled={!durationOf(p)} onClick={() => runAction('trim_start')}>
+        Trim start to playhead <ShortcutHint action="trim_start" />
+      </button>
+      <button disabled={!durationOf(p)} onClick={() => runAction('trim_end')}>
+        Trim end to playhead <ShortcutHint action="trim_end" />
+      </button>
+      <button disabled={!durationOf(p)} onClick={() => runAction('ripple_trim_start')}>
+        Ripple trim start to playhead <ShortcutHint action="ripple_trim_start" />
+      </button>
+      <button disabled={!durationOf(p)} onClick={() => runAction('ripple_trim_end')}>
+        Ripple trim end to playhead <ShortcutHint action="ripple_trim_end" />
       </button>
       <button disabled={!selected.length} onClick={() => remove(false)}>
         Delete <ShortcutHint action="delete" />
@@ -46,8 +61,7 @@ export function EditMenu() {
   );
 }
 export function ViewMenu() {
-  const { setLayout, setMenu, changeQuality, quality, p, runAction, setProjectInfoOpen } =
-    useEditor();
+  const { setLayout, setMenu, changeQuality, quality, setProjectInfoOpen } = useEditor();
   return (
     <>
       <button
@@ -74,20 +88,11 @@ export function ViewMenu() {
       >
         Project info…
       </button>
-      <hr />
-      <button aria-pressed={p.magneticTimeline} onClick={() => runAction('magnetic_timeline')}>
-        Magnetic timeline: {p.magneticTimeline ? 'On' : 'Off'}{' '}
-        <ShortcutHint action="magnetic_timeline" />
-      </button>
-      <hr />
-      <button onClick={() => runAction('settings')}>
-        Settings… <ShortcutHint action="settings" />
-      </button>
     </>
   );
 }
 export function FileMenu() {
-  const { setMenu, setNewOpen, open, save } = useEditor();
+  const { setMenu, setNewOpen, open, save, setProjectSettingsOpen, setPlaying } = useEditor();
   return (
     <>
       <button
@@ -105,6 +110,15 @@ export function FileMenu() {
         }}
       >
         Open project <ShortcutHint action="open_project" />
+      </button>
+      <button
+        onClick={() => {
+          setMenu('');
+          setPlaying(false);
+          setProjectSettingsOpen(true);
+        }}
+      >
+        Project Settings…
       </button>
       <hr />
       <button
@@ -128,7 +142,7 @@ export function FileMenu() {
 }
 export function MenuDropdown({ item }: { item: string }) {
   return (
-    <div ref={overlayMotion} className="dropdown-menu" onPointerDown={(e) => e.stopPropagation()}>
+    <div ref={dropdownMotion} className="dropdown-menu" onPointerDown={(e) => e.stopPropagation()}>
       {item === 'File' ? <FileMenu /> : item === 'Edit' ? <EditMenu /> : <ViewMenu />}
     </div>
   );

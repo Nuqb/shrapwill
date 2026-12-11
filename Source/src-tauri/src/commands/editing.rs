@@ -8,10 +8,14 @@ pub(crate) async fn retime_clip(
     id: String,
     options: cutline_core::media::retime::SpeedOptions,
     ripple: bool,
+    workspace: Option<Workspace>,
 ) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || crate::retiming::apply(&app, id, options, ripple))
-        .await
-        .map_err(|e| e.to_string())?
+    let ws = workspace.unwrap_or_default();
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::retiming::apply(&app, id, options, ripple, ws)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 #[tauri::command]
 pub(crate) fn startup(state: State<AppState>) -> Startup {
@@ -29,12 +33,15 @@ pub(crate) fn edit(
     app: tauri::AppHandle,
     state: State<AppState>,
     operation: Edit,
+    workspace: Option<Workspace>,
     compact: Option<bool>,
 ) -> Result<serde_json::Value, String> {
+    let ws = workspace.unwrap_or_default();
     let mut s = state.session.lock().unwrap();
     ensure_editable(&state)?;
-    s.editor.apply(operation)?;
-    changed(&app, &mut s).map(|_| response(&s, compact))
+    s.editor_mut(ws)?.apply(operation)?;
+    changed_in(&app, &mut s, ws)?;
+    response_in(&s, ws, compact)
 }
 #[tauri::command]
 pub(crate) fn history(
@@ -61,19 +68,24 @@ pub(crate) fn clipboard(
     direction: String,
     ids: Vec<String>,
     frame: i64,
+    target_track: Option<String>,
+    workspace: Option<Workspace>,
     compact: Option<bool>,
 ) -> Result<serde_json::Value, String> {
+    let ws = workspace.unwrap_or_default();
     let mut s = state.session.lock().unwrap();
     ensure_editable(&state)?;
-    let selected = s.editor.clipboard_action(&direction, &ids, frame)?;
-    changed(&app, &mut s)?;
-    Ok(serde_json::json!({"snapshot":response(&s, compact),"selected":selected}))
+    let selected =
+        s.editor_mut(ws)?
+            .clipboard_action(&direction, &ids, frame, target_track.as_deref())?;
+    changed_in(&app, &mut s, ws)?;
+    Ok(serde_json::json!({"snapshot":response_in(&s, ws, compact)?,"selected":selected}))
 }
 #[tauri::command]
 pub(crate) fn editor_snapshot(state: State<AppState>) -> Snapshot {
     snapshot(&state.session.lock().unwrap())
 }
-fn ensure_editable(state: &AppState) -> Result<(), String> {
+pub(crate) fn ensure_editable(state: &AppState) -> Result<(), String> {
     if state.closing.load(std::sync::atomic::Ordering::Acquire) {
         return Err("The editor is closing. Wait for Shrapwill to restart.".into());
     }

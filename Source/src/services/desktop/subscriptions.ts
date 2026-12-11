@@ -1,5 +1,5 @@
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
-import { call, events, editorState } from './client';
+import { call, events, editorState, draftState } from './client';
 import type { StateUpdate } from './stateUpdates';
 import type { Snapshot, Job } from '../../types';
 
@@ -63,6 +63,10 @@ async function register(callbacks: DesktopCallbacks, life: Lifetime) {
       void editorState.receive(update).catch((error) => {
         if (life.active()) callbacks.failed(error);
       });
+    }),
+    listenActive<StateUpdate>(life, 'agent-draft-changed', (update) => {
+      // A draft the agent cannot follow is fetched again on its next read.
+      void draftState.receive(update).catch(() => draftState.clear());
     }),
     listenActive(life, 'job', callbacks.job),
     listenActive(life, 'encoders', callbacks.encoders),

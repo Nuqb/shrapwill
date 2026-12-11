@@ -1,7 +1,7 @@
 import { call } from '../../bridge';
 import { fpsOf } from '../../types';
 import { saveBindings, type Bindings } from '../../shortcuts';
-import { filterPresets } from '../config';
+import type { FilterPreset } from '../../features/library/presets';
 import type { ActionContext } from './types';
 export function commitShortcuts(ctx: ActionContext, next: Bindings) {
   const { setBindings, setSettingsOpen, notify } = ctx;
@@ -33,7 +33,7 @@ export function applyTransition(ctx: ActionContext, kind: string) {
       );
   });
 }
-export function applyFilter(ctx: ActionContext, effect: (typeof filterPresets)[number]) {
+export function applyFilter(ctx: ActionContext, effect: FilterPreset) {
   const { selectedClip, selectedTrack, notify, edit, setSource } = ctx;
   if (!selectedClip || selectedTrack?.kind === 'audio') {
     notify('Select a video or image clip to apply a filter.');

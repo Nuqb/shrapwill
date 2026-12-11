@@ -1,3 +1,5 @@
+import type { TitleTemplate } from './titleTemplate';
+
 export interface FrameRate {
   num: number;
   den: number;
@@ -15,6 +17,25 @@ export interface MediaAsset {
   thumbnailPath: string | null;
   waveform: number[];
   missing: boolean;
+  /** Codec with an alpha layer (`vp8`/`vp9`), or `image` for transparent stills. */
+  alphaCodec?: string;
+  /** Timeline artwork derived from the media; absent until it is prepared. */
+  analysis?: MediaAnalysis;
+}
+/** Matches `MEDIA_ANALYSIS_VERSION` in the core; older artwork is regenerated. */
+export const MEDIA_ANALYSIS_VERSION = 3;
+export interface MediaAnalysis {
+  version: number;
+  filmstrip?: Filmstrip;
+}
+/** Evenly spaced frames tiled left to right, `chunkFrames` per image. */
+export interface Filmstrip {
+  /** One image per chunk; empty while that chunk is still being prepared. */
+  chunks: string[];
+  frames: number;
+  chunkFrames: number;
+  tileWidth: number;
+  tileHeight: number;
 }
 export interface AudioSettings {
   enabled?: Record<string, boolean>;
@@ -41,6 +62,7 @@ export interface AudioSettings {
   voiceCharacter: string;
 }
 export interface Properties {
+  puppet?: import('./features/puppet/rig').PuppetRig;
   video?: VideoSettings;
   animation?: AnimationSettings;
   speed?: SpeedSettings;
@@ -49,9 +71,21 @@ export interface Properties {
   x: number;
   y: number;
   scale: number;
+  /** Explicit vertical scale; absent clips use scale × video.heightScale. */
+  scaleY?: number;
+  anchorX?: number;
+  anchorY?: number;
+  cornerRadius?: number;
   rotation: number;
   opacity: number;
+  /** Layer blend mode (see `features/preview/blend.ts`); absent or empty means Normal. */
+  blendMode?: string;
+  /** Keyframed picture properties; keyed properties ignore their static values. */
+  keyframes?: Keyframes;
+  /** Shape mask relative to the picture (Mask panel). */
+  shapeMask?: ShapeMask;
   cropLeft: number;
+  cropPreset?: string;
   cropRight: number;
   cropTop: number;
   cropBottom: number;
@@ -75,22 +109,138 @@ export interface Properties {
   originalEffect: string;
   originalFilter: string;
   filterStrength: number;
+  transparentEffectEdges?: boolean;
+  effectLoop?: boolean;
+  effectDirection?: 'original' | 'opposite' | 'both';
+  effectDisabled?: boolean;
+  effectSpeed?: number;
+  effectPower?: number;
+  effectGradual?: number;
+  effectKnobs?: (number | null)[];
+  letterboxCurves?: Partial<Record<'in' | 'out', Pick<Keyframe, 'ease' | 'curve'>>>;
+  effectRgb?: boolean;
+  effectBlur?: boolean;
+  effectMask?: EffectMask;
+  effectRange?: [number, number];
   effectStrength: number;
   gainDb: number;
   fadeIn: number;
   fadeOut: number;
+  /** Frame-anchored mask, such as a split-screen cell. */
+  mask?: ClipMask;
 }
+export type MaskShapeName = 'rectangle' | 'ellipse' | 'rounded_rectangle' | 'star' | 'heart';
+/** Offsets and sizes are fractions of the placed picture; rotation in degrees. */
+export interface ShapeMask {
+  shape: MaskShapeName;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  radius: number;
+  invert: boolean;
+}
+export type KeyedProperty =
+  | 'x'
+  | 'y'
+  | 'scale'
+  | 'scaleY'
+  | 'anchorX'
+  | 'anchorY'
+  | 'rotation'
+  | 'cornerRadius'
+  | 'motionBlur'
+  | 'shutterPhase'
+  | 'shutterSamples'
+  | 'opacity'
+  | 'effectSpeed'
+  | 'effectPower'
+  | 'effectGradual'
+  | 'effectStrength'
+  | 'gainDb';
+/** Curve names toward the next key; see `features/preview/easing.ts`. */
+export type KeyframeEase =
+  | ''
+  | 'ease'
+  | 'hold'
+  | 'easeIn'
+  | 'easeOut'
+  | 'sineIn'
+  | 'sineOut'
+  | 'sineInOut'
+  | 'glide'
+  | 'expoIn'
+  | 'expoOut'
+  | 'expoInOut'
+  | 'brake'
+  | 'backIn'
+  | 'backOut'
+  | 'backInOut'
+  | 'bounceOut'
+  | 'bounceIn'
+  | 'elasticOut'
+  | 'elasticIn'
+  | 'custom';
+/** Drawn curve handles x1, y1, x2, y2, as in CSS `cubic-bezier`. */
+export type CurveHandles = [number, number, number, number];
+/** A key in clip-local seconds; `ease` (and `curve` when custom) shapes the change toward the next key. */
+export interface Keyframe {
+  at: number;
+  value: number;
+  ease?: KeyframeEase;
+  curve?: CurveHandles;
+}
+export type Keyframes = Partial<Record<KeyedProperty, Keyframe[]>>;
+/** Polygons in frame-normalized coordinates at a clip-local time (seconds). */
+export interface MaskKey {
+  at: number;
+  opacity: number;
+  paths: [number, number][][];
+}
+export interface ClipMask {
+  keys: MaskKey[];
+}
+export interface EffectMask {
+  shape: 'ellipse' | 'rectangle';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  invert: boolean;
+}
+export const videoDefaults: VideoSettings = {
+  transformEnabled: true,
+  compositingEnabled: true,
+  flipHorizontal: false,
+  flipVertical: false,
+  heightScale: 1,
+};
 export interface VideoSettings {
   transformEnabled: boolean;
   compositingEnabled: boolean;
   flipHorizontal: boolean;
   flipVertical: boolean;
   heightScale: number;
+  pathCurve?: boolean;
+  motionBlur?: number;
+  motionBlurEnabled?: boolean;
+  footageBlurEnabled?: boolean;
+  blurRange?: number;
+  blurIntensity?: number;
+  blurDirection?: 'centered' | 'forward' | 'backward';
+  shutterPhase?: number;
+  shutterSamples?: number;
 }
 export interface AnimationSettings {
   keyframe: string;
   inPreset: string;
   outPreset: string;
+  loopPreset?: string;
+  /** Clip motion replacing In and Out. */
+  comboPreset?: string;
+  comboFrames?: number;
+  keyframeFrames?: number;
   frames: number;
 }
 export interface SpeedSettings {
@@ -121,11 +271,75 @@ export interface ColorGrade {
   wheels: number[][];
 }
 export interface Title {
+  caption?: { id: string; name: string } | null;
   text: string;
   style: string;
   fontSize: number;
   color: string;
   imagePath: string | null;
+  /** Layered animated design; absent for static titles. */
+  template?: TitleTemplate;
+  /** Formatting over a static title's style; absent when untouched. */
+  format?: Partial<TitleFormat>;
+}
+export type TitleTextCase = '' | 'upper' | 'lower' | 'title';
+export type TitleAlign = '' | 'left' | 'center' | 'right';
+export type TitleVerticalAnchor = 'style' | 'top' | 'middle' | 'bottom';
+export type TitlePathKind = 'straight' | 'archUp' | 'archDown' | 'circle' | 'wave' | 'bezier';
+/** Optional values follow the title's style when absent. Lengths are 1080p canvas pixels. */
+export type TitleFill =
+  | { kind: 'solid' }
+  | { kind: 'gradient'; angle: number; stops: { position: number; color: string }[] }
+  | { kind: 'texture'; image: string };
+
+export interface TitleFormat {
+  fill?: TitleFill | null;
+  fillOpacity?: number | null;
+  fontFamily: string;
+  bold?: boolean | null;
+  italic: boolean;
+  underline: boolean;
+  letterSpacing?: number | null;
+  /** Line height as a multiple of the font size. */
+  lineSpacing?: number | null;
+  textCase: TitleTextCase;
+  align: TitleAlign;
+  /** First baseline as a fraction of the frame height. */
+  vertical?: number | null;
+  verticalAnchor: TitleVerticalAnchor;
+  background: { enabled: boolean; color: string; opacity: number; radius: number; spread: number };
+  outline: { enabled: boolean; color: string; width: number; opacity: number; blur: number };
+  shadow: {
+    enabled: boolean;
+    color: string;
+    opacity: number;
+    blur: number;
+    distance: number;
+    angle: number;
+  };
+  glow: { enabled: boolean; color: string; intensity: number; range: number };
+  path: { kind: TitlePathKind; strength: number; offset: number };
+  perspective: {
+    enabled: boolean;
+    x: number;
+    y: number;
+    z: number;
+    strength: number;
+    blur: number;
+  };
+}
+/** Automatic leveling proposed for one clip: `[clip-local seconds, dB]` volume changes. */
+export interface ClipLeveling {
+  id: string;
+  /** Typical loudness (LUFS) at the clip's current volume; `null` when silent. */
+  typical: number | null;
+  /** Empty when the clip is already even. */
+  keys: [number, number][];
+}
+/** Shared target (LUFS; `null` when every clip is silent) and per-clip changes. */
+export interface LevelingReport {
+  target: number | null;
+  clips: ClipLeveling[];
 }
 export interface Clip {
   id: string;
@@ -140,10 +354,33 @@ export interface Clip {
   title: Title | null;
   transition: { kind: string; frames: number } | null;
 }
+export type StaticTitle = {
+  presetId?: string;
+  picture?: TitlePicture;
+  title: Title;
+  seconds: number;
+  x: number;
+  y: number;
+};
+export type TitlePicture = Pick<
+  Properties,
+  | 'video'
+  | 'scale'
+  | 'scaleY'
+  | 'anchorX'
+  | 'anchorY'
+  | 'cornerRadius'
+  | 'rotation'
+  | 'opacity'
+  | 'blendMode'
+  | 'keyframes'
+  | 'animation'
+> & { animationFps?: number };
 export interface Track {
+  textDefault?: StaticTitle;
   id: string;
   name: string;
-  kind: 'video' | 'audio';
+  kind: 'video' | 'audio' | 'text';
   locked: boolean;
   muted: boolean;
   visible: boolean;
@@ -153,6 +390,8 @@ export interface Project {
   version: number;
   magneticTimeline: boolean;
   autoRipple?: boolean;
+  /** Clips on other tracks follow the main-track clip they sit over. */
+  connectedClips?: boolean;
   id: string;
   name: string;
   width: number;
@@ -162,6 +401,8 @@ export interface Project {
   tracks: Track[];
 }
 export interface RenderClip {
+  /** Temporary title artwork requested by the inspector. */
+  draftTitle?: Title;
   clip: Clip;
   trackId: string;
   kind: 'video' | 'audio';
@@ -183,6 +424,12 @@ export interface PlaybackIndex {
   order: number[];
   maxEnds: number[];
 }
+/** A content-library item shown in the player: its library id, section and cover art URL. */
+export interface LibraryPreview {
+  entryId: string;
+  section: 'music' | 'sound-effects' | 'elements' | 'backgrounds';
+  art?: string;
+}
 export type PreviewSource =
   | {
       name: string;
@@ -190,6 +437,8 @@ export type PreviewSource =
       kind: 'media';
       mediaKind: 'video' | 'audio' | 'image';
       mediaId: string;
+      /** Set when previewing a content-library item that is not yet project media. */
+      library?: LibraryPreview;
       requestId: string;
       plan: RenderPlan;
       frame: number;
@@ -198,6 +447,14 @@ export type PreviewSource =
   | {
       name: string;
       kind: 'title';
+      requestId: string;
+      plan: RenderPlan | null;
+      frame: number;
+      playing: boolean;
+    }
+  | {
+      name: string;
+      kind: 'template';
       requestId: string;
       plan: RenderPlan | null;
       frame: number;

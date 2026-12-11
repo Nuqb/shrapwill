@@ -4,7 +4,7 @@ import path from 'node:path';
 import { qaDir, debugUrl, outputPath } from './test-support/paths.mjs';
 import { importFixtures } from './test-support/import-fixtures.mjs';
 
-const files = await importFixtures();
+const files = await importFixtures({ includeTranscode: true });
 const browser = await chromium.connectOverCDP(debugUrl());
 const page = browser.contexts()[0].pages()[0];
 const errors = [];
@@ -13,11 +13,12 @@ const call = (cmd, args = {}) =>
   page.evaluate(({ cmd, args }) => window.__TAURI_INTERNALS__.invoke(cmd, args), { cmd, args });
 const state = async () => (await call('startup')).snapshot;
 const clips = (s) => s.project.tracks.flatMap((t) => t.clips);
+const importedCards = page.locator('.media-card:has(button.media-image)');
 await page.getByRole('button', { name: 'New project', exact: true }).click();
 await page.getByRole('button', { name: 'Create project', exact: true }).click();
 await call('import_media', { paths: [files.common, files.audio], quality: 720 });
-await expect(page.locator('.media-card')).toHaveCount(2);
-await expect(page.locator('.media-card').first().locator('img')).toBeVisible();
+await expect(importedCards).toHaveCount(2);
+await expect(importedCards.first().locator('img')).toBeVisible();
 let s = await state();
 const video = s.project.tracks.find((t) => t.kind === 'video');
 const audio = s.project.tracks.find((t) => t.kind === 'audio');
@@ -29,7 +30,7 @@ async function drag(source, trackId, offset = 90) {
   await page.mouse.down();
   await page.mouse.move(to.x + offset, to.y + 35, { steps: 20 });
 }
-const card = page.locator('.media-card').first();
+const card = importedCards.first();
 const before = s.revision;
 await drag(card.locator('img'), video.id);
 await expect(page.locator('.library-drop-preview')).toBeVisible();
@@ -67,10 +68,10 @@ await call('edit', { operation: { type: 'set_track', id: video.id, locked: false
 await card.locator('.media-image').click();
 await expect(page.locator('.preview-panel .panel-heading')).toContainText('Source');
 await expect(page.getByLabel('Source position', { exact: true })).toBeVisible();
-await drag(page.locator('.media-card').nth(1).locator('.media-image'), video.id);
+await drag(importedCards.nth(1).locator('.media-image'), video.id);
 await expect(page.locator('.library-drop-preview')).toHaveCount(0);
 await page.mouse.up();
-await drag(page.locator('.media-card').nth(1).locator('.media-image'), audio.id);
+await drag(importedCards.nth(1).locator('.media-image'), audio.id);
 await expect(page.locator('.library-drop-preview')).toBeVisible();
 await page.mouse.up();
 await expect.poll(async () => clips(await state()).length).toBe(1);
@@ -82,11 +83,11 @@ await page.mouse.up();
 await expect.poll(async () => clips(await state()).length).toBe(1);
 await call('history', { direction: 'undo' });
 // Placing unsupported media must work even while its full proxy is still preparing.
-await call('import_media', { paths: [files.fallback], quality: 1080 });
-await expect(page.locator('.media-card')).toHaveCount(3);
-const preparing = page.locator('.media-card').filter({ hasText: path.basename(files.fallback) });
+await call('import_media', { paths: [files.transcode], quality: 1080 });
+await expect(importedCards).toHaveCount(3);
+const preparing = importedCards.filter({ hasText: path.basename(files.transcode) });
 expect(
-  (await state()).project.assets.find((a) => a.name === path.basename(files.fallback)).previewPath,
+  (await state()).project.assets.find((a) => a.name === path.basename(files.transcode)).previewPath,
 ).toBeNull();
 await drag(preparing.locator('.media-image'), video.id);
 await expect(page.locator('.library-drop-preview')).toBeVisible();
@@ -110,7 +111,7 @@ await page.evaluate(
   files.image,
 );
 await page.getByRole('button', { name: 'Media', exact: true }).click();
-await expect(page.locator('.media-card')).toHaveCount(4);
+await expect(importedCards).toHaveCount(4);
 for (const size of [
   { width: 1366, height: 768 },
   { width: 1920, height: 1080 },

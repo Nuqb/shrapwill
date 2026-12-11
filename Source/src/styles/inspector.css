@@ -9,6 +9,13 @@
   display: flex;
   padding: 0 8px;
   gap: 5px;
+  /* A narrow inspector scrolls its tabs instead of squeezing them. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.inspector-tabs > button {
+  flex-shrink: 0;
 }
 .inspector-tabs button {
   font-size: 10px;
@@ -185,4 +192,64 @@
 }
 .inspector .inspector-tabs {
   flex-wrap: wrap;
+}
+
+/* Titles tab bar: Use Custom Title on the left, Apply to all on the right. */
+.inspector-footer.title-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+}
+.title-actions-bar > button,
+.apply-to-all > button {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.title-actions-bar svg {
+  color: var(--muted);
+  transition:
+    color 0.12s,
+    rotate 0.18s;
+}
+.title-actions-bar button:is(:hover, :focus-visible):not(:disabled) svg {
+  color: var(--accent);
+}
+.apply-to-all {
+  position: relative;
+}
+.apply-to-all > button[aria-expanded='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.apply-to-all > button[aria-expanded='true'] .apply-to-all-chevron {
+  rotate: 180deg;
+}
+.apply-to-all-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  display: grid;
+  min-width: 190px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel2);
+  box-shadow: 0 8px 24px #0007;
+  transform-origin: bottom right;
+}
+.apply-to-all-menu button {
+  justify-content: flex-start;
+  padding: 7px 10px;
+  font-size: 11px;
+  white-space: nowrap;
+  user-select: none;
+}
+.apply-to-all-menu button:is(:hover, :focus-visible) {
+  background: var(--accent-soft);
 }

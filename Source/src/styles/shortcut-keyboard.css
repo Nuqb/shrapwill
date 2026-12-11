@@ -1,0 +1,198 @@
+/* Visual keyboard in keyboard shortcut settings. */
+.shortcut-settings {
+  --kb-file: #6aa7ff;
+  --kb-editing: #ff9b45;
+  --kb-tools: #b68cff;
+  --kb-timeline: #4fd1a5;
+  --kb-playback: #ff6f91;
+  --kb-workspace: #e5c75a;
+}
+.shortcut-settings:has(.shortcut-keyboard-panel) {
+  width: 1120px;
+  height: 900px;
+}
+.shortcut-settings [data-category='file'] {
+  --kb-color: var(--kb-file);
+}
+.shortcut-settings [data-category='editing'] {
+  --kb-color: var(--kb-editing);
+}
+.shortcut-settings [data-category='tools'] {
+  --kb-color: var(--kb-tools);
+}
+.shortcut-settings [data-category='timeline'] {
+  --kb-color: var(--kb-timeline);
+}
+.shortcut-settings [data-category='playback'] {
+  --kb-color: var(--kb-playback);
+}
+.shortcut-settings [data-category='workspace'] {
+  --kb-color: var(--kb-workspace);
+}
+.shortcut-keyboard-toggle,
+.shortcut-key-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0 10px;
+  background: var(--bg);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.shortcut-keyboard-toggle.active {
+  color: var(--accent);
+  border-color: var(--accent-line);
+}
+.shortcut-key-filter {
+  color: var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  padding-right: 4px;
+}
+.shortcut-key-filter button {
+  padding: 4px;
+  color: var(--muted);
+}
+.shortcut-keyboard-panel {
+  flex-shrink: 0;
+  padding: 0 26px 16px;
+}
+.shortcut-keyboard-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.shortcut-modifier-toggles {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.shortcut-modifier-toggles button {
+  font-size: 10px;
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel2);
+  color: var(--muted);
+}
+.shortcut-modifier-toggles button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.shortcut-modifier-toggles > span {
+  font-size: 9px;
+  color: var(--muted);
+  margin-left: 6px;
+}
+.shortcut-keyboard-legend {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.shortcut-keyboard-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9px;
+  color: var(--muted);
+}
+.shortcut-keyboard-legend span::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--kb-color);
+}
+.shortcut-keyboard {
+  display: grid;
+  grid-template-columns: repeat(var(--kb-cols), 1fr);
+  grid-template-rows: repeat(var(--kb-rows), 1fr);
+  gap: 3px 0;
+  aspect-ratio: 23 / 5.6;
+  padding: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.shortcut-keyboard .key {
+  position: relative;
+  margin: 0 1.5px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 4px 5px;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel2);
+  color: var(--text);
+  text-align: left;
+  box-shadow: inset 0 -2px #0003;
+}
+.shortcut-keyboard .key-cap {
+  font-size: 10px;
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+}
+.shortcut-keyboard .key-command {
+  font-size: 8px;
+  line-height: 1.15;
+  color: var(--text);
+  opacity: 0.85;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.shortcut-keyboard .key.assigned {
+  background: color-mix(in srgb, var(--kb-color) 24%, var(--panel2));
+  border-color: color-mix(in srgb, var(--kb-color) 55%, var(--line));
+}
+.shortcut-keyboard .key.assigned .key-cap {
+  color: var(--kb-color);
+}
+.shortcut-keyboard button.key:hover {
+  border-color: var(--accent);
+}
+.shortcut-keyboard .key.selected,
+.shortcut-keyboard .key.highlighted {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.shortcut-keyboard .key.inert {
+  opacity: 0.35;
+  box-shadow: none;
+}
+.shortcut-keyboard .key.modifier {
+  justify-content: center;
+  align-items: center;
+  color: var(--muted);
+}
+.shortcut-keyboard .key.modifier.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+@media (max-height: 900px) {
+  .shortcut-keyboard {
+    aspect-ratio: 23 / 4.8;
+  }
+  .shortcut-keyboard .key {
+    padding: 3px 4px;
+  }
+  .shortcut-keyboard .key-command {
+    -webkit-line-clamp: 1;
+  }
+}

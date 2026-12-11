@@ -33,14 +33,22 @@ pub(crate) fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Erro
         .unwrap_or(app.path().app_data_dir()?);
     fs::create_dir_all(&cache)?;
     fs::create_dir_all(&data)?;
+    // Environment override, then the persisted setting, then the default location.
+    crate::content::initialize(&data, &cache);
+    // The first title preview otherwise waits for the system font scan.
+    std::thread::spawn(cutline_core::render::title_template::warm_fonts);
     let ffmpeg = tool_path("ffmpeg");
     let ffprobe = tool_path("ffprobe");
     app.manage(AppState {
+        title_samples: Default::default(),
+        captions: Default::default(),
         updates: Default::default(),
         session: Mutex::new(Session::default()),
         jobs: Mutex::new(HashMap::new()),
         slots: (Mutex::new(0), Condvar::new()),
         import_slots: (Mutex::new(0), Condvar::new()),
+        preparing_imports: Default::default(),
+        allowed_files: Default::default(),
         cache,
         data,
         ffmpeg,
@@ -48,6 +56,7 @@ pub(crate) fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Erro
         encoders: Mutex::new(vec!["software".into()]),
         closing: AtomicBool::new(false),
     });
+    app.manage(crate::mcp::McpState::default());
     probe_encoders(app.handle().clone());
     let handle = app.handle().clone();
     app.get_webview_window("main")
@@ -64,7 +73,15 @@ pub(crate) fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Erro
 fn probe_encoders(handle: tauri::AppHandle) {
     std::thread::spawn(move || {
         let state = handle.state::<AppState>();
-        for encoder in ["h264_nvenc", "h264_qsv", "h264_amf"] {
+        let encoders = [
+            "h264_nvenc",
+            "h264_qsv",
+            "h264_amf",
+            "hevc_nvenc",
+            "hevc_qsv",
+            "hevc_amf",
+        ];
+        for encoder in encoders {
             let c = Arc::new(AtomicBool::new(false));
             let test = media::capture(
                 &state.ffmpeg,
@@ -75,7 +92,8 @@ fn probe_encoders(handle: tauri::AppHandle) {
                     "-f",
                     "lavfi",
                     "-i",
-                    "color=s=128x128:d=0.1",
+                    // NVIDIA encoders refuse frames smaller than about 145 pixels.
+                    "color=s=256x256:d=0.1",
                     "-frames:v",
                     "1",
                     "-c:v",

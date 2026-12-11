@@ -1,0 +1,54 @@
+/* Sliding segmented switch (features/fields/SegmentedSwitch.tsx). */
+.segmented {
+  --segment-gap: 3px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--segments), minmax(0, 1fr));
+  padding: var(--segment-gap);
+  border-radius: 11px;
+  background: #181d25;
+  border: 1px solid #333c4a;
+  user-select: none;
+}
+.segmented-pill {
+  position: absolute;
+  top: var(--segment-gap);
+  bottom: var(--segment-gap);
+  left: var(--segment-gap);
+  width: calc((100% - 2 * var(--segment-gap)) / var(--segments));
+  border-radius: 8px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  transform: translateX(calc(100% * var(--active)));
+  transition: transform var(--expand-duration) var(--expand-easing);
+}
+.segmented button {
+  position: relative;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #9aa7ba;
+}
+.segmented button:hover {
+  background: none;
+  color: #dbe3ef;
+}
+.segmented button svg {
+  color: #6f7d92;
+  transition: color 0.16s;
+}
+.segmented button:hover svg,
+.segmented button:focus-visible svg {
+  color: var(--accent-hover);
+}
+.segmented button[aria-checked='true'] {
+  color: var(--text);
+}
+.segmented button[aria-checked='true'] svg {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .segmented-pill {
+    transition: none;
+  }
+}

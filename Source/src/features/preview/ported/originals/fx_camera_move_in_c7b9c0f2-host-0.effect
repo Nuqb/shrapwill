@@ -1,0 +1,61 @@
+void NewCustomizeParameter(){
+	NewFboTexture();
+	NewFloatParam("blurProcess", 0.0);
+}
+
+int Prepare(int outFrame_width, int outFrame_height, int outFrame_pitch){
+	ivec2 size_fixed = ivec2();
+    if (outFrame_width > outFrame_height) {
+        size_fixed = ivec2(548, 308);
+    } else {
+        size_fixed = ivec2(308, 548);
+    }
+	GLEffect radialBlur = GLEffect("A75765C5-7A80-4044-A532-51EB2E15024E");
+	Prepare(radialBlur, size_fixed.x, size_fixed.y, size_fixed.x * 4);
+	
+	return 0;
+}
+
+int Running(FilterData src_bg_data,FilterData src_fg_data,FilterData dst_data,
+            int nOutWidth,int nOutHeight,int nOutPitch){
+	FilterData emptyOut;
+	float frame_rate = GetFrameRate();
+	float iCurrentTime = GetCurrentTime() / frame_rate;
+	float iTotalTime = GetTotalTime() / frame_rate;
+	float iGlobalTime = min(iCurrentTime / iTotalTime / 0.8, 1.0);
+	
+	float blurWidth = 0.0;
+	float pi = 3.14159265;
+	if (iGlobalTime <= 0.2) {
+		blurWidth = max(1.0-pow(abs(10.0*iGlobalTime-1.0), 2.0), 0.0);
+	} else if (iGlobalTime <= 0.35) {
+		blurWidth = max(1.0-pow(abs(13.4*iGlobalTime-3.7), 2.0), 0.0);
+	} else if (iGlobalTime <= 0.62) {
+		blurWidth = max(1.0-pow(abs(7.5*iGlobalTime-3.65), 2.0), 0.0);
+	} else {
+		blurWidth = max(1.0-pow(abs(15.0*iGlobalTime-10.3), 2.0), 0.0);
+	}
+	SetFloatParam("blurProcess", blurWidth);
+	
+	ivec2 matSize = ivec2();
+	if (nOutWidth > nOutHeight) {
+		matSize = ivec2(548, 308);
+	} else {
+		matSize = ivec2(308, 548);
+	}
+	
+	GLEffect radialBlur = GLEffect("A75765C5-7A80-4044-A532-51EB2E15024E");
+	SET_PREFIX(radialBlur, "Radiate", 0.0);
+	SET_PREFIX(radialBlur, "Scale", 1.0);
+	float maxBlurWidth = mix(0.0, 0.2, PREFIX("Blur") / 100.0);
+	SET_PREFIX(radialBlur, "BlurWidth", mix(0.0, maxBlurWidth, blurWidth));
+	Running(radialBlur, src_bg_data, src_fg_data, emptyOut, matSize.x, matSize.y, matSize.x * 4);
+	FilterData blurData = FilterData(GetDstFboTextureNum(radialBlur), nOutWidth, nOutHeight, nOutPitch);
+	
+	int nInputIndex = 0;
+    SetInputFilterData(nInputIndex, src_fg_data);
+	SetInputFilterData(nInputIndex, blurData);
+	
+    int ret = DoEffect(dst_data);
+	return ret;
+}

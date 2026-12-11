@@ -90,6 +90,11 @@ It never kills the editor. The installer also refuses to replace an executable
 held by another editor session; it never force-closes that session. An error is shown if installation cannot start. Saved
 projects and media are independent of the application installation directory.
 
+Local builds published with `npm run tauri -- build` or `npm run publish:app` keep
+the current `App/shrapwill-<version>-<hash>.exe` plus the newest previous one for
+rollback; older flat builds are deleted. A build that is still running cannot be
+deleted by Windows and is skipped rather than closed.
+
 For a portable rollback, close the affected new editor normally and restore
 `current-release.txt` to the previous retained release path. A Windows installer
 failure may require running the downloaded installer manually. This is application

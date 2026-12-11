@@ -1,0 +1,10 @@
+{
+  "kind": "shrapwill_spatial_motion",
+  "name": "Spatial motion",
+  "family": "effect",
+  "status": "shader",
+  "utility": true,
+  "sceneInputs": 1,
+  "preamble": "",
+  "body": "vec4 FUNCNAME(vec2 tc) {\n    float frame = floor(u_global_time * u_frame_rate + 0.5);\n    float shake = hostKnobs[0];\n    vec2 q = tc + shake * hostMotionSign * vec2(sin(frame * 1.7), 0.6 * sin(frame * 2.3));\n    if (!hostTransparentEdges) q -= (tc - 0.5) * (2.0 * shake);\n    q.x += hostKnobs[1] * hostMotionSign * sin(q.y * 40.0 + frame * 0.12);\n    if (hostTransparentEdges && (any(lessThan(q, vec2(0.))) || any(greaterThan(q, vec2(1.))))) return vec4(0.);\n    return INPUT(q);\n}"
+}

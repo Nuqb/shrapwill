@@ -27,8 +27,13 @@ function editingState(snapshot) {
   };
 }
 const status = page.locator('.player-status>span:first-child');
-const apply = page.getByRole('button', { name: 'Apply to selected clip', exact: true });
-const back = page.getByRole('button', { name: 'Back to timeline', exact: true });
+const heading = page.locator('.preview-panel .panel-heading');
+// Preset previews have no header buttons: double-click applies, Escape returns to the timeline.
+async function backToTimeline() {
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Escape');
+  await expect(heading).not.toContainText(/(Filter|Effect|Transition) preview/);
+}
 const catalog = [
   { tab: 'Filters', heading: 'Filter preview', selector: '.filter-preset', items: filterPresets },
   {
@@ -96,10 +101,16 @@ for (const group of catalog) {
   await expect(page.locator(`${group.selector} .preset-description`)).toHaveCount(0);
   for (const preset of group.items) {
     await card(group.selector, preset.name).click();
-    await expect(page.locator('.preview-panel .panel-heading')).toContainText(group.heading);
+    await expect(heading).toContainText(group.heading);
+    await expect(heading.getByRole('button')).toHaveCount(0);
+    await expect(
+      heading.getByLabel(
+        group.tab === 'Transitions' ? 'Transition preview duration' : 'Preset preview strength',
+        { exact: true },
+      ),
+    ).toBeVisible();
     await expect(page.locator('.play-button svg.lucide-pause')).toBeVisible();
     await expect(status).toContainText(`${preset.name} · Sample`);
-    await expect(apply).toBeDisabled();
     await expect
       .poll(async () => Math.max(...(await pixels())), {
         message: `${group.tab}: ${preset.name} should publish its first picture`,
@@ -128,7 +139,7 @@ expect(signatures.Original).not.toBe(signatures.Sepia);
 expect(signatures.None).not.toBe(signatures['RGB split']);
 await page.setViewportSize({ width: 1920, height: 1080 });
 await page.screenshot({ path: path.join(qaDir, 'preset-preview-1920.png') });
-await back.click();
+await backToTimeline();
 await expect(status).toHaveText(initialTime);
 expect(await snapshot()).toEqual(empty);
 
@@ -155,7 +166,7 @@ await page.keyboard.press('End');
 await expect(status).toContainText('00:00:03:29');
 await page.waitForTimeout(100);
 expect((await pixels()).join(',')).not.toBe(first);
-await back.click();
+await backToTimeline();
 expect(await snapshot()).toEqual(empty);
 
 await call('open_project', { path: path.join(qaDir, 'Validation.cutline') });
@@ -173,10 +184,10 @@ await card('.filter-preset', 'Sepia').click();
 await expect(status).toContainText(`Sepia · ${selected.name}`);
 await expect(page.getByLabel('Preset preview strength')).toHaveValue('60');
 await page.getByLabel('Preset preview strength').fill('35');
-await expect(apply).toBeEnabled();
+await page.getByLabel('Preset preview strength').blur();
 expect(editingState(await snapshot())).toEqual(editingState(before));
-await apply.click();
-await expect(back).toHaveCount(0);
+await card('.filter-preset', 'Sepia').dblclick();
+await expect(heading).not.toContainText('Filter preview');
 const currentClip = async () =>
   (await snapshot()).project.tracks.flatMap((t) => t.clips).find((c) => c.id === selected.id);
 await expect.poll(async () => (await currentClip()).props.sepia).toBe(1);
@@ -192,7 +203,7 @@ await card('.video-effect-preset', 'RGB split').dblclick();
 await expect.poll(async () => (await currentClip()).props.rgbSplit).toBe(0.012);
 expect((await currentClip()).props.effectStrength).toBe(0.6);
 await page.waitForTimeout(200);
-await expect(back).toHaveCount(0);
+await expect(heading).not.toContainText('Effect preview');
 expect((await snapshot()).revision).toBe(beforeEffect.revision + 1);
 await call('history', { direction: 'undo' });
 expect((await currentClip()).props).toEqual(selected.props);
@@ -200,7 +211,8 @@ expect((await currentClip()).props).toEqual(selected.props);
 await page.getByRole('button', { name: 'Transitions', exact: true }).click();
 await card('.transition-preset', 'Fade to black').click();
 await page.getByLabel('Transition preview duration').fill('1.25');
-await apply.click();
+await page.getByLabel('Transition preview duration').blur();
+await card('.transition-preset', 'Fade to black').dblclick();
 await expect
   .poll(async () => (await currentClip()).transition?.frames)
   .toBe(Math.min(38, selected.duration));
@@ -211,7 +223,8 @@ if (selected.duration < 38)
 await call('history', { direction: 'undo' });
 await card('.transition-preset', 'Fade to black').click();
 await page.getByLabel('Transition preview duration').fill('0.75');
-await apply.click();
+await page.getByLabel('Transition preview duration').blur();
+await card('.transition-preset', 'Fade to black').dblclick();
 await expect.poll(async () => (await currentClip()).transition?.frames).toBe(23);
 await call('history', { direction: 'undo' });
 expect((await currentClip()).transition).toEqual(selected.transition);
@@ -220,9 +233,8 @@ await call('edit', { operation: { type: 'set_track', id: videoTrack.id, locked: 
 const locked = await snapshot();
 await page.getByRole('button', { name: 'Filters', exact: true }).click();
 await card('.filter-preset', 'Monochrome').click();
-await expect(apply).toBeDisabled();
 await expect(status).toContainText('Monochrome');
-await back.click();
+await backToTimeline();
 expect(editingState(await snapshot())).toEqual(editingState(locked));
 expect(errors).toEqual([]);
 await fs.writeFile(

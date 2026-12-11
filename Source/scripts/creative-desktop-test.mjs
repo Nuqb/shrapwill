@@ -1,4 +1,4 @@
-import inventory from '../docs/filmora-local-inventory.json' with { type: 'json' };
+import inventory from '../docs/imported-local-inventory.json' with { type: 'json' };
 import { unavailableOriginal } from '../src/features/preview/ported/availability.ts';
 import { hasPortedShader, portedShader } from '../src/features/preview/ported/registry.ts';
 import { chromium } from 'playwright';

@@ -1,0 +1,39 @@
+void Init(){
+    m_IsNeedCpuFrame = false;
+}
+
+void NewCustomizeParameter(){
+    CreateRGBAInput(0,0,0,false);
+    NewFboTexture();
+    NewFloatParam("focusRange", 0.0);
+    NewVec2Param("focusCenter", vec2(0.5, 0.5));
+}
+
+int Prepare(int outFrame_width, int outFrame_height, int outFrame_pitch){
+    GLEffect blurEffect = GLEffect("5FCCB3C4-83CA-446A-ACCA-08BAE84893D4");
+    Prepare(blurEffect, outFrame_width, outFrame_height, outFrame_pitch);
+    return 0;
+}
+
+int Running(FilterData src_bg_data,FilterData src_fg_data,FilterData dst_data,int nOutWidth,int nOutHeight,int nOutPitch){
+    float blurStrength = pow(PREFIX("BlurStrength") / 100.0, 2.0) * 2.0; // 增强模糊强度计算
+    float focusRange = PREFIX("FocusRange") / 100.0;
+    vec2 focusCenter = vec2(PREFIX("FocusCenterX") / 100.0, PREFIX("FocusCenterY") / 100.0);
+    
+    GLEffect blurEffect = GLEffect("5FCCB3C4-83CA-446A-ACCA-08BAE84893D4");
+    SET_PREFIX(blurEffect, "uIterations", 4); // 增加迭代次数
+    SET_PREFIX(blurEffect, "uOffset", blurStrength * 0.8); // 增强模糊偏移量
+    
+    FilterData emptyOut;
+    int ret = Running(blurEffect, src_bg_data, src_fg_data, emptyOut, nOutWidth, nOutHeight, nOutPitch);
+    FilterData blurData = FilterData(GetDstFboTextureNum(blurEffect), nOutWidth, nOutHeight, nOutPitch);
+    
+    int nInputIndex = 0;
+    SetInputFilterData(nInputIndex, src_fg_data);
+    SetInputFilterData(nInputIndex, blurData);
+    
+    SetFloatParam("focusRange", focusRange);
+    SetVec2Param("focusCenter", focusCenter);
+    
+    return DoEffect(dst_data);
+}

@@ -1,0 +1,139 @@
+float A(float aA1, float aA2) {
+    return 1.0 - 3.0 * aA2 + 3.0 * aA1;
+}
+float B(float aA1, float aA2) {
+    return 3.0 * aA2 - 6.0 * aA1;
+}
+float C(float aA1) {
+    return 3.0 * aA1;
+}
+float GetSlope(float aT, float aA1, float aA2) {
+    return 3.0 * A(aA1, aA2) * aT * aT + 2.0 * B(aA1, aA2) * aT + C(aA1);
+}
+float CalcBezier(float aT, float aA1, float aA2) {
+    return ((A(aA1, aA2) * aT + B(aA1, aA2)) * aT + C(aA1)) * aT;
+}
+float GetTForX(float aX, float mX1, float mX2) {
+    float aGuessT = aX;
+    for (int i = 0; i < 6; ++i) {
+        float currentSlope = GetSlope(aGuessT, mX1, mX2);
+        if (currentSlope == 0.0)
+            return aGuessT;
+        float currentX = CalcBezier(aGuessT, mX1, mX2) - aX;
+        aGuessT -= currentX / currentSlope;
+    }
+    return aGuessT;
+}
+/*
+* @param aX: 传入时间变量
+* @param p1/p2: 贝塞尔曲线两个控制点
+* 说明: 这个函数以上的其他函数都是本函数使用的辅助函数
+*/
+float KeySpline(vec4 p, float aX) {
+    float mX1 = p.x;
+    float mY1 = p.y;
+    float mX2 = p.z;
+    float mY2 = p.w;
+    if (mX1 == mY1 && mX2 == mY2)
+        return aX; // linear
+    return CalcBezier(GetTForX(aX, mX1, mX2), mY1, mY2);
+}
+void NewCustomizeParameter(){
+    CreateRGBAInput(0, 0, 0, false);
+    NewFloatParam("EBlur",0.0);
+    NewFloatParam("EStretchAnim01",1.0);
+    NewFloatParam("EStretchAnim02",1.0);
+    NewFloatParam("EStretchAnim03",1.0);
+    NewFloatParam("EStretchAnim04",1.0);
+    NewFloatParam("EStretchAnim05",1.0);
+    NewFloatParam("EBounceAnim06",1.0);
+    NewFloatParam("EBounceAngle",0.0);
+
+    NewFboTexture();
+}
+int Prepare(int outFrame_width, int outFrame_height, int outFrame_pitch){
+	ivec2 size_fixed = ivec2();
+    if (outFrame_width > outFrame_height) {
+        size_fixed = ivec2(548, 308);
+    } else {
+        size_fixed = ivec2(308, 548);
+    }
+	
+	GLEffect blureEffect = GLEffect("BCBE3824-BB66-4C29-A5DB-DFE4381FAA9F");
+	Prepare(blureEffect, size_fixed.x, size_fixed.y, size_fixed.x * 4);
+	return 0;
+}
+int Running(FilterData src_bg_data,FilterData src_fg_data,FilterData dst_data,int nOutWidth,int nOutHeight,int nOutPitch){
+    
+    int ret = 0;
+    int nInputIndex = 0;
+    FilterData empty_out;
+
+    float FBlur = (float(PREFIX(Blur))/50.0+1.0)/2.0;
+    float FSpeed = (float(PREFIX(Speed))/50.0+1.0)/2.0;
+    float FScale = (float(PREFIX(Scale))/100.0)/2.0+1.0;
+    float FBounceStrength = (float(PREFIX(Strength))/50.0+1.0)/2.0;
+    float FBounceAngleParam = float(PREFIX(BounceAngle));
+    float frame_rate = GetFrameRate();
+    float cur_time = float(GetCurrentTime()) / frame_rate;
+
+ 
+    float totalTime = cur_time * FSpeed;
+    
+    float segment1 = clamp(totalTime / 0.6, 0.0, 1.0);
+    float segment2 = clamp((totalTime - 0.25) / 0.6, 0.0, 1.0);
+    float segment3 = clamp((totalTime - 0.5) / 0.5, 0.0, 1.0);   // 0.5秒
+    float segment4 = clamp((totalTime - 0.75) / 0.5, 0.0, 1.0);  // 0.4秒
+    float segment5 = clamp((totalTime - 1.0) / 0.3, 0.0, 1.0);   // 0.3秒
+
+    
+    float easedSegment1 = KeySpline(vec4(0.42, 0.1, 0.58, 1.0), segment1);
+    float easedSegment2 = KeySpline(vec4(0.42, 0.0, 0.58, 1.0), segment2);
+    float easedSegment3 = KeySpline(vec4(0.42, 0.0, 0.58, 1.0), segment3);
+    float easedSegment4 = KeySpline(vec4(0.42, 0.0, 0.58, 1.0), segment4);
+    float easedSegment5 = KeySpline(vec4(0.42, 0.0, 0.58, 1.0), segment5);
+
+
+    float FStretchAnim01 = mix(1.4, 1.0, easedSegment1);
+    float FStretchAnim02 = mix(1.3, 1.0, easedSegment2);
+    float FStretchAnim03 = mix(1.2, 1.0, easedSegment3);
+    float FStretchAnim04 = mix(1.1, 1.0, easedSegment4);
+    float FStretchAnim05 = mix(1.04, 1.0, easedSegment5);
+
+    // 回弹动画计算
+    float bounceProgress = clamp(totalTime / 1.5, 0.0, 1.0);
+    float bounceFreq = 6.28318 * 2.0; // 3次完整回弹
+    float envelope = exp(-5.0 * bounceProgress); // 指数衰减
+    float bounce = ((cos(bounceProgress * bounceFreq) + 1.0) / 2.0) * envelope;
+    float maxBounceStretch = 1.0 + FBounceStrength * 0.8;
+    float FBounceAnim06 = 1.0 + (maxBounceStretch - 1.0) * bounce;
+    
+    // 回弹角度计算: 从 -FBounceAngleParam 回弹到 0 (速度更慢)
+    float angleFreq = 6.28318 * 0.5; // 角度回弹频率减半，速度更慢
+    float angleBounce = ((cos(bounceProgress * angleFreq) + 1.0) / 2.0) * envelope;
+    float FBounceAngle = -FBounceAngleParam + FBounceAngleParam * (1.0 - angleBounce);
+    FBounceAnim06 = mix(FBounceAnim06, 1.0, bounceProgress); // 最终精确回到1.0
+
+    GLEffect blureEffect = GLEffect("BCBE3824-BB66-4C29-A5DB-DFE4381FAA9F");
+    //SET_PREFIX(blureEffect, "uIterations", 3);
+    SET_PREFIX(blureEffect, "uBlurStep",1.0*FBlur-FBounceAnim06*FBlur);
+    ret = Running(blureEffect, src_bg_data, src_fg_data, empty_out, nOutWidth, nOutHeight, nOutPitch);
+   
+    FilterData filterBuffer1 = FilterData(GetDstFboTextureNum(blureEffect), nOutWidth, nOutHeight, nOutPitch);
+
+    nInputIndex = 0;
+    SetInputFilterData(nInputIndex, filterBuffer1);
+    SetFloatParam("EBlur", FBlur);
+
+    SetFloatParam("EStretchAnim01", FStretchAnim01);
+    SetFloatParam("EStretchAnim02", FStretchAnim02);
+    SetFloatParam("EStretchAnim03", FStretchAnim03);
+    SetFloatParam("EStretchAnim04", FStretchAnim04);
+    SetFloatParam("EStretchAnim05", FStretchAnim05);
+    SetFloatParam("EBounceAnim06", FBounceAnim06);
+    SetFloatParam("EBounceAngle", FBounceAngle);
+    ret = DoEffect (dst_data);
+
+
+    return ret ;
+}

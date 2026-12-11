@@ -49,7 +49,7 @@ float motionCoverage(vec2 p) {
   return motionMask == 0 ? progress : (progress > value ? 1. : 0.);
 }
 vec4 motionSample(vec2 point) {
-  if (motionEnabled < .5 || progress >= 1.) return effectSample(point);
+  bool moving = motionEnabled >= .5 && progress < 1.;
   float ease = (1.-progress)*(1.-progress);
   vec2 p = (point-cropRect.xy)/cropRect.zw;
   vec2 v = p-.5;
@@ -62,11 +62,14 @@ vec4 motionSample(vec2 point) {
   }
   q.x += motionShape.w*ease*sin(floor(p.y*24.)*12.+motionColor.w+progress*25.);
   vec4 result = vec4(0.);
-  for (int i=0; i<5; i++) {
+  int taps = moving ? 5 : 1;
+  for (int i=0; i<taps; i++) {
     float trail = float(i-2)*.5*motion.w*ease;
     vec2 direction = length(motion.xy) > 0. ? motion.xy : v;
-    result += effectSample(cropRect.xy+clamp(q+direction*trail,0.,1.)*cropRect.zw)/5.;
+    vec2 samplePoint = moving ? cropRect.xy+clamp(q+direction*trail,0.,1.)*cropRect.zw : point;
+    result += effectSample(samplePoint)/float(taps);
   }
+  if (!moving) return result;
   float gray = dot(result.rgb,vec3(.2126,.7152,.0722));
   result.rgb = mix(result.rgb,vec3(gray),motionColor.y*ease);
   result.r += motionColor.z*ease;

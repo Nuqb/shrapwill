@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import inventory from '../docs/filmora-local-inventory.json' with { type: 'json' };
+import inventory from '../docs/imported-local-inventory.json' with { type: 'json' };
 import motions from './features/library/catalog/motion-transitions.json' with { type: 'json' };
 import { transitionPresets } from './features/library/presets';
 import originals from './features/preview/ported/manifest.json' with { type: 'json' };
 
 const normalized = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
-describe('local Filmora transition coverage', () => {
+describe('local transition coverage', () => {
   it('represents every discovered resource once, including overlaps and aliases', () => {
     const kinds = transitionPresets.map((item) => item.kind);
     const names = transitionPresets.map((item) => normalized(item.name));

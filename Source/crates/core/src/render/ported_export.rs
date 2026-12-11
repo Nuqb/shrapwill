@@ -1,6 +1,6 @@
 use super::{
-    color, encoding, gpu_process, original_resources, plan::RenderClip, ported, source_effects,
-    video, write_lut,
+    clip_mask, color, encoding, gpu_process, original_resources, picture_transform,
+    plan::RenderClip, ported, source_effects, video, write_lut,
 };
 use crate::{
     media::{self, Cancel},
@@ -19,6 +19,7 @@ pub(super) fn add_boundaries(
     project: &Project,
     settings: &crate::media::ExportSettings,
 ) {
+    super::title_effect_timing::boundaries(points, clip);
     let source_effect = source_effects::applied(clip);
     let transition = clip
         .transition
@@ -66,9 +67,10 @@ fn frame_bytes(
             .tracks
             .iter()
             .filter(|track| {
-                track.kind == "video"
+                track.kind != "audio"
                     && track.clips.iter().any(|clip| {
-                        !clip.props.original_effect.is_empty()
+                        clip.props.puppet.as_ref().is_some_and(|p| p.active())
+                            || !clip.props.original_effect.is_empty()
                             || !clip.props.original_filter.is_empty()
                     })
             })
@@ -91,7 +93,11 @@ pub(super) struct Request<'a> {
     pub cancel: &'a Cancel,
     pub source_inputs: &'a [(usize, PathBuf)],
 }
-fn clip_filter(request: &Request<'_>, index: usize, count: usize) -> Result<String, String> {
+fn clip_filter(
+    request: &Request<'_>,
+    index: usize,
+    count: usize,
+) -> Result<picture_transform::Placed, String> {
     let rc = request.active[index];
     let lut = request.directory.join(format!("original-lut-{index}.cube"));
     let lut = if color::is_neutral(&rc.clip.props) {
@@ -100,7 +106,16 @@ fn clip_filter(request: &Request<'_>, index: usize, count: usize) -> Result<Stri
         write_lut(&rc.clip, &lut)?;
         Some(lut.as_path())
     };
-    Ok(video::chain(video::VideoInput {
+    let mask = clip_mask::prepare(&clip_mask::Request {
+        clip: rc,
+        project: request.project,
+        start: request.start,
+        end: request.end,
+        size: request.size,
+        directory: request.directory,
+        label: &format!("original-{index}"),
+    })?;
+    video::layer(&video::VideoInput {
         index,
         source_index: request
             .source_inputs
@@ -111,25 +126,79 @@ fn clip_filter(request: &Request<'_>, index: usize, count: usize) -> Result<Stri
         project: request.project,
         size: request.size,
         start: request.start,
+        frames: request.end - request.start,
         lut,
-    }))
+        mask: mask.as_deref(),
+    })
 }
-fn overlay(request: &Request<'_>, index: usize, base: &str, output: &str) -> String {
-    let p = &request.active[index].clip.props;
-    let scale = request.size.1 as f64 / request.project.height as f64;
-    format!(
-        "[{base}][v{index}]overlay=x=(W-w)/2+{}:y=(H-h)/2+{}:shortest=1:format=auto[{output}]",
-        if p.animation.is_some() {
-            0.
-        } else {
-            p.x * scale
-        },
-        if p.animation.is_some() {
-            0.
-        } else {
-            p.y * scale
-        }
-    )
+/// Filters drawing layer `index` over `base` as `output`.
+fn overlay(
+    request: &Request<'_>,
+    index: usize,
+    count: usize,
+    [base, output]: [&str; 2],
+) -> Result<[String; 2], String> {
+    let placed = clip_filter(request, index, count)?;
+    let position = format!("x={}:y={}", placed.x, placed.y);
+    Ok([
+        placed.chain,
+        format!("[{base}][v{index}]overlay={position}:shortest=1:format=auto[{output}]"),
+    ])
+}
+/// Render just the positioned asset into transparent project space before moving its outline.
+pub(super) fn isolated_layer(
+    request: &Request<'_>,
+    index: usize,
+    source: &Path,
+) -> Result<PathBuf, String> {
+    let mut rc = request.active[index].clone();
+    rc.clip.props.transparent_effect_edges = false;
+    let active = [&rc];
+    let sources = [(0, source.to_path_buf())];
+    let local = Request {
+        active: &active,
+        source_inputs: &sources,
+        ..*request
+    };
+    let (w, h) = request.size;
+    let fps = &request.project.fps;
+    let duration = fps.seconds(request.end - request.start);
+    let [chain, composed] = overlay(&local, 0, 0, ["canvas", "layer"])?;
+    let graph = format!("{chain};color=c=black@0:s={w}x{h}:r={}/{}:d={duration},format=rgba[canvas];{composed};[layer]tpad=stop_mode=clone:stop=-1[out]", fps.num, fps.den);
+    let script = request
+        .directory
+        .join(format!("isolated-layer-{index}.txt"));
+    fs::write(&script, graph).map_err(|e| e.to_string())?;
+    let file = request
+        .directory
+        .join(format!("isolated-layer-{index}.mkv"));
+    let args = media::strings(&[
+        "-v",
+        "error",
+        "-y",
+        "-threads",
+        "2",
+        "-i",
+        &source.to_string_lossy(),
+        "-filter_complex_threads",
+        "2",
+        "-filter_complex_script",
+        &script.to_string_lossy(),
+        "-map",
+        "[out]",
+        "-an",
+        "-frames:v",
+        &(request.end - request.start).to_string(),
+        "-c:v",
+        "ffv1",
+        "-threads",
+        "2",
+        "-pix_fmt",
+        "bgra",
+        &file.to_string_lossy(),
+    ]);
+    media::capture(request.ffmpeg, &args, request.cancel, 1024)?;
+    Ok(file)
 }
 fn pair_inputs(
     request: &Request<'_>,
@@ -172,18 +241,28 @@ fn pair_filters(
     let mut base = "base".to_string();
     for j in 0..index {
         if request.active[j].kind != "video"
+            || request.active[j].clip.is_effect_layer()
             || previous.as_ref().is_some_and(|(_, last)| j <= *last)
         {
             continue;
         }
-        filters.push(clip_filter(request, j, index + 1)?);
         let next = format!("original-layer-{j}");
-        filters.push(overlay(request, j, &base, &next));
+        filters.extend(overlay(request, j, index + 1, [&base, &next])?);
         base = next;
     }
-    filters.push(format!("[{base}]split=2[outgoing][background]"));
-    filters.push(clip_filter(request, index, index + 1)?);
-    filters.push(overlay(request, index, "background", "incoming"));
+    // Hold the last frame so a layer ending a frame early cannot shorten the helper input.
+    let hold = format!(
+        "tpad=stop_mode=clone:stop_duration={}",
+        request.project.fps.seconds(request.end - request.start)
+    );
+    filters.push(format!("[{base}]{hold},split=2[outgoing][background]"));
+    filters.extend(overlay(
+        request,
+        index,
+        index + 1,
+        ["background", "incoming-layer"],
+    )?);
+    filters.push(format!("[incoming-layer]{hold}[incoming]"));
     Ok(filters)
 }
 fn pair(
@@ -232,7 +311,7 @@ fn render(
     let tr = clip.transition.as_ref().unwrap();
     let original = ported::shader(&tr.kind).unwrap();
     let (a, b) = pair(request, index, previous)?;
-    let shader = original_resources::shader(request.directory, original)?;
+    let shader = original_resources::shader(request.directory, &original)?;
     let helper = original_resources::runtime(request.directory)?;
     let output = request
         .directory
@@ -258,9 +337,153 @@ fn render(
     let _ = fs::remove_file(b);
     Ok(output)
 }
+/// Renders the layers below `index` (on top of any earlier composite) to a lossless file.
+fn below(
+    request: &Request<'_>,
+    index: usize,
+    previous: &Option<(PathBuf, usize)>,
+) -> Result<PathBuf, String> {
+    let (mut args, mut filters) = pair_inputs(request, index, previous);
+    let mut base = "base".to_string();
+    for j in 0..index {
+        let rc = request.active[j];
+        if rc.kind != "video"
+            || rc.clip.is_effect_layer()
+            || previous.as_ref().is_some_and(|(_, last)| j <= *last)
+        {
+            continue;
+        }
+        let next = format!("effect-below-{j}");
+        filters.extend(overlay(request, j, index + 1, [&base, &next])?);
+        base = next;
+    }
+    // Layers converted to the project rate can end a frame early within a slice;
+    // the effect helper needs every frame, so the last one is held.
+    filters.push(format!(
+        "[{base}]tpad=stop_mode=clone:stop_duration={}[below]",
+        request.project.fps.seconds(request.end - request.start)
+    ));
+    let script = request.directory.join(format!("effect-below-{index}.txt"));
+    fs::write(
+        &script,
+        filters.join(
+            ";
+",
+        ),
+    )
+    .map_err(|e| e.to_string())?;
+    let file = request.directory.join(format!("effect-below-{index}.mkv"));
+    args.extend(media::strings(&[
+        "-y",
+        "-filter_complex_script",
+        &script.to_string_lossy(),
+        "-map",
+        "[below]",
+        "-an",
+        "-c:v",
+        "ffv1",
+        "-level",
+        "3",
+        "-threads",
+        "2",
+        "-pix_fmt",
+        "bgra",
+        "-frames:v",
+        &(request.end - request.start).to_string(),
+        &file.to_string_lossy(),
+    ]));
+    media::capture(request.ffmpeg, &args, request.cancel, 1024)?;
+    Ok(file)
+}
+
+/// Applies an effect layer's original effect to the composite of everything below it.
+fn effect_layer(
+    request: &Request<'_>,
+    index: usize,
+    previous: &Option<(PathBuf, usize)>,
+) -> Result<PathBuf, String> {
+    let clip = &request.active[index].clip;
+    let p = &clip.props;
+    let mut input = below(request, index, previous)?;
+    // Same order as clips: the effect, then the filter.
+    for (step, (kind, strength, is_effect)) in [
+        (&p.original_effect, p.effect_strength, true),
+        (
+            &p.original_filter,
+            p.filter_strength * p.grade.lut_strength,
+            false,
+        ),
+    ]
+    .into_iter()
+    .filter(|(kind, strength, fx)| {
+        !kind.is_empty()
+            && (!fx || p.effect_active(request.start - clip.start))
+            && (*strength > 0. || (*fx && p.has_effect_keys()))
+    })
+    .enumerate()
+    {
+        let output = request
+            .directory
+            .join(format!("effect-layer-{index}-{step}.mkv"));
+        apply_original(request, clip, (kind, strength, is_effect), &input, &output)?;
+        let _ = fs::remove_file(&input);
+        input = output;
+    }
+    Ok(input)
+}
+
+/// Runs one original effect or filter over a full-frame file.
+fn apply_original(
+    request: &Request<'_>,
+    clip: &crate::Clip,
+    (kind, strength, is_effect): (&str, f64, bool),
+    input: &Path,
+    output: &Path,
+) -> Result<(), String> {
+    let entry = crate::transition_sources::source(kind).ok_or("Unknown original effect")?;
+    let shader = original_resources::shader_with_strength(request.directory, &entry, strength)?;
+    if is_effect {
+        source_effects::configure_effect(&shader, request, clip)?;
+    }
+    let (offset, duration) =
+        super::title_effect_timing::effect_clock(clip, kind, request.start - clip.start);
+    let (w, h) = request.size;
+    let fps = &request.project.fps;
+    let mut args = vec![
+        shader.to_string_lossy().into_owned(),
+        request.ffmpeg.to_string_lossy().into_owned(),
+        input.to_string_lossy().into_owned(),
+        input.to_string_lossy().into_owned(),
+        output.to_string_lossy().into_owned(),
+        w.to_string(),
+        h.to_string(),
+        fps.num.to_string(),
+        fps.den.to_string(),
+        offset.to_string(),
+        duration.to_string(),
+        (request.end - request.start).to_string(),
+    ];
+    if is_effect {
+        source_effects::append_strengths(request, clip, &mut args)?;
+    }
+    gpu_process::run(
+        &original_resources::runtime(request.directory)?,
+        &args,
+        request.cancel,
+    )
+}
+
 pub(super) fn prepare(request: &Request<'_>) -> Result<Option<(PathBuf, usize)>, String> {
     let mut previous = None;
     for (index, rc) in request.active.iter().enumerate() {
+        if rc.kind == "video" && rc.clip.is_effect_layer() {
+            let file = effect_layer(request, index, &previous)?;
+            if let Some((old, _)) = &previous {
+                let _ = fs::remove_file(old);
+            }
+            previous = Some((file, index));
+            continue;
+        }
         let Some(tr) = &rc.clip.transition else {
             continue;
         };

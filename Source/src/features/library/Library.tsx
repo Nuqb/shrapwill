@@ -1,3 +1,5 @@
+import { FavoriteToggle, FavoritesOnly } from './Favorites';
+import { useState } from 'react';
 import { Upload, Search, ChevronDown, Folder } from 'lucide-react';
 import { ToolButton } from '../../ShortcutUI';
 import { useEditor } from '../../app/EditorContext';
@@ -7,6 +9,11 @@ import { TitleCollection } from './TitleCollection';
 import { TransitionPresets } from './TransitionPresets';
 import { FilterPresets } from './FilterPresets';
 import { VideoEffectPresets } from './VideoEffectPresets';
+import { StickerCollection } from './stickers/StickerCollection';
+import { TemplateCollection } from './templates/TemplateCollection';
+import { BundledLibrary } from './BundledLibrary';
+import { AudioCollection, useLibraryAudio } from './AudioCollection';
+import { LibraryActionsProvider } from './LibraryActionsContext';
 export function LibrarySearch() {
   const { search, setSearch, tab } = useEditor();
   return (
@@ -28,8 +35,10 @@ const sectionNames = {
   Transitions: 'Transitions',
   Filters: 'Color filters',
   Effects: 'Video effects',
+  Stickers: 'Stickers',
+  Templates: 'Templates',
 };
-export function LibraryToolbar() {
+export function LibraryToolbar({ active, toggle }: { active: boolean; toggle: () => void }) {
   const { tab, runAction } = useEditor();
   return (
     <div className="library-toolbar">
@@ -45,6 +54,7 @@ export function LibraryToolbar() {
       ) : (
         <span className="library-section-title">{sectionNames[tab]}</span>
       )}
+      <FavoriteToggle active={active} toggle={toggle} />
       <LibrarySearch />
     </div>
   );
@@ -60,15 +70,34 @@ function LibraryItems() {
       return <FilterPresets />;
     case 'Effects':
       return <VideoEffectPresets />;
+    case 'Stickers':
+      return <StickerCollection />;
+    case 'Templates':
+      return <TemplateCollection />;
+    case 'Audio':
+      return <AudioCollection />;
     default:
-      return assets.length ? <MediaGrid /> : <LibraryEmpty />;
+      return (
+        <>
+          {assets.length ? <MediaGrid /> : <LibraryEmpty />}
+          <BundledLibrary tab={tab} />
+        </>
+      );
   }
 }
 export function LibraryContent() {
+  const [active, setActive] = useState(false);
   return (
     <div className="library-content">
-      <LibraryToolbar />
-      <LibraryItems />
+      <LibraryToolbar active={active} toggle={() => setActive(!active)} />
+      <FavoritesOnly.Provider value={active}>
+        <LibraryItems key={String(active)} />
+        {active && (
+          <p className="favorite-library-empty" role="status">
+            No matching favorites. Use the heart on an asset to save it here.
+          </p>
+        )}
+      </FavoritesOnly.Provider>
     </div>
   );
 }
@@ -128,11 +157,21 @@ export function LibraryFooter() {
 }
 export function LibraryBody() {
   const { tab } = useEditor();
+  // Library audio brings its own category sidebar, which replaces the project sidebar.
+  const libraryAudio = useLibraryAudio();
+  const audioCategories = tab === 'Audio' && libraryAudio.length > 0;
+  const kind = !['Media', 'Audio'].includes(tab)
+    ? 'preset-library'
+    : audioCategories
+      ? 'audio-library'
+      : '';
   return (
-    <div className={`library-body ${['Media', 'Audio'].includes(tab) ? '' : 'preset-library'}`}>
-      <LibrarySidebar />
-      <LibraryContent />
-    </div>
+    <LibraryActionsProvider>
+      <div className={`library-body ${kind}`}>
+        <LibrarySidebar />
+        <LibraryContent key={tab} />
+      </div>
+    </LibraryActionsProvider>
   );
 }
 export function MediaLibrary() {

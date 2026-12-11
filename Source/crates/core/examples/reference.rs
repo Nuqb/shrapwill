@@ -106,6 +106,7 @@ fn main() -> Result<(), String> {
     p.tracks.insert(
         0,
         Track {
+            text_default: None,
             id: model::id(),
             name: "Picture in picture".into(),
             kind: "video".into(),
@@ -146,6 +147,7 @@ fn main() -> Result<(), String> {
         })
         .collect();
     p.tracks.push(Track {
+        text_default: None,
         id: model::id(),
         name: "Audio 2".into(),
         kind: "audio".into(),
@@ -172,6 +174,7 @@ fn main() -> Result<(), String> {
     p.tracks.insert(
         0,
         Track {
+            text_default: None,
             id: model::id(),
             name: "Titles".into(),
             kind: "video".into(),
@@ -195,6 +198,9 @@ fn main() -> Result<(), String> {
                         font_size: 64.,
                         color: "#ffffff".into(),
                         image_path: None,
+                        template: None,
+                        format: Default::default(),
+                        caption: None,
                     }),
                     transition: None,
                 })

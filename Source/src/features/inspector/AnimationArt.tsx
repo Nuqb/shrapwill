@@ -1,20 +1,33 @@
 import { useEffect, useRef } from 'react';
-import type { Clip } from '../../types';
+import { defaults } from '../../types';
 import { animationAt } from '../preview/animation';
-import landscape from '../library/art/assets/coastal-sunset.jpg';
 import { KeyframeArt } from './KeyframeArt';
 
-type Props = { clip: Clip; id: string; name: string; area: string; active: boolean };
+type Props = {
+  id: string;
+  name: string;
+  area: string;
+  active: boolean;
+  textSample: boolean;
+};
 
-function animationSample(node: SVGGElement, clip: Clip, id: string, area: string) {
-  const keyframe = area === 'Keyframe Presets';
-  const key = keyframe ? 'keyframe' : area === 'In' ? 'inPreset' : 'outPreset';
+const slots: Record<string, string> = {
+  'Keyframe Presets': 'keyframe',
+  In: 'inPreset',
+  Out: 'outPreset',
+  Loop: 'loopPreset',
+  Combo: 'comboPreset',
+};
+
+function animationSample(node: SVGGElement, id: string, area: string) {
+  // Keyframe presets and combos run across the whole sample clip.
+  const whole = area === 'Keyframe Presets' || area === 'Combo';
+  const key = slots[area] ?? 'outPreset';
   const sample = {
-    ...clip,
     start: 0,
     duration: 120,
     props: {
-      ...clip.props,
+      ...defaults,
       animation: {
         keyframe: '',
         inPreset: '',
@@ -25,7 +38,7 @@ function animationSample(node: SVGGElement, clip: Clip, id: string, area: string
     },
   };
   return (progress: number) => {
-    const frame = keyframe ? progress * 120 : (area === 'Out' ? 60 : 0) + progress * 60;
+    const frame = whole ? progress * 120 : (area === 'Out' ? 60 : 0) + progress * 60;
     const m = animationAt(sample, frame);
     node.setAttribute(
       'transform',
@@ -35,19 +48,20 @@ function animationSample(node: SVGGElement, clip: Clip, id: string, area: string
   };
 }
 
-export function AnimationArt({ clip, id, name, area, active }: Props) {
+export function AnimationArt({ id, name, area, active, textSample }: Props) {
   const picture = useRef<SVGGElement>(null);
   const keyframe = area === 'Keyframe Presets';
   useEffect(() => {
     const node = picture.current;
     if (!node || !id) return;
-    const draw = animationSample(node, clip, id, area);
+    const draw = animationSample(node, id, area);
     draw(0.5);
-    if (keyframe && !active) {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (keyframe && (!active || reducedMotion)) {
       node.setAttribute('transform', 'translate(50 32)');
       node.setAttribute('opacity', '1');
     }
-    if (!active || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!active || reducedMotion) return;
     let request = 0;
     const start = performance.now();
     const animate = (now: number) => {
@@ -57,7 +71,7 @@ export function AnimationArt({ clip, id, name, area, active }: Props) {
     };
     request = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(request);
-  }, [clip, id, area, keyframe, active]);
+  }, [id, area, keyframe, active]);
   return (
     <svg
       viewBox="0 0 100 64"
@@ -69,24 +83,18 @@ export function AnimationArt({ clip, id, name, area, active }: Props) {
           <circle cx="50" cy="32" r="17" />
           <path d="m38 20 24 24" />
         </g>
+      ) : keyframe ? (
+        <KeyframeArt name={name} picture={picture} />
       ) : (
-        <>
-          <g ref={picture} className={keyframe ? 'keyframe-moving-picture' : undefined}>
-            {keyframe ? (
-              <rect x="-17" y="-11" width="34" height="22" fill="#77838d" stroke="#e1e5e8" />
-            ) : (
-              <image
-                href={landscape}
-                x="-50"
-                y="-32"
-                width="100"
-                height="64"
-                preserveAspectRatio="xMidYMid slice"
-              />
-            )}
-          </g>
-          {keyframe && <KeyframeArt name={name} />}
-        </>
+        <g ref={picture}>
+          {textSample ? (
+            <text fill="white" textAnchor="middle" dominantBaseline="central" fontSize="21">
+              ABCD
+            </text>
+          ) : (
+            <rect x="-17" y="-11" width="34" height="22" fill="#77838d" stroke="#e1e5e8" />
+          )}
+        </g>
       )}
     </svg>
   );

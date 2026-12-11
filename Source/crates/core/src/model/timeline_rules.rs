@@ -9,7 +9,22 @@ pub(super) fn check_placement(
 ) -> Result<(), String> {
     if !matches!(
         edit,
-        Edit::Move { .. } | Edit::Trim { .. } | Edit::AddClip { .. } | Edit::AddTitle { .. }
+        Edit::Move { .. }
+            | Edit::Trim { .. }
+            | Edit::AddClip { .. }
+            | Edit::AddTitle { .. }
+            | Edit::AddCaptions {
+                track_id: Some(_),
+                ..
+            }
+            | Edit::AddCaptions {
+                by_speaker: true,
+                ..
+            }
+            | Edit::AddCustomTitle { .. }
+            | Edit::AddSticker { .. }
+            | Edit::AddEffectLayer { .. }
+            | Edit::AddTemplateTitle { .. }
     ) {
         return Ok(());
     }
@@ -107,6 +122,7 @@ fn shift_following(
     delta: i64,
     excluded: &[String],
 ) -> Result<(), String> {
+    let excluded: std::collections::HashSet<_> = excluded.iter().collect();
     let moving = p
         .tracks
         .iter()
@@ -153,8 +169,25 @@ fn ripple_trim(before: &Project, p: &mut Project, id: &str) -> Result<(), String
             }
         }
     }
+    excluded.extend(outside_ripple_scope(before, &affected));
     excluded.extend(affected);
     shift_following(p, old.start + old.duration, delta, &excluded)
+}
+
+/// Main-track edits ripple across tracks. Other inserts and trims ripple only
+/// on the edited tracks; shift_following carries each moving clip's links.
+fn outside_ripple_scope(project: &Project, affected: &[String]) -> Vec<String> {
+    let main = main_timing(project);
+    if main.iter().any(|(id, _, _)| affected.contains(id)) {
+        return vec![];
+    }
+    project
+        .tracks
+        .iter()
+        .filter(|t| !t.clips.iter().any(|c| affected.contains(&c.id)))
+        .flat_map(|t| &t.clips)
+        .map(|c| c.id.clone())
+        .collect()
 }
 
 pub(super) fn ripple_insert(before: &Project, p: &mut Project) -> Result<(), String> {
@@ -170,15 +203,18 @@ pub(super) fn ripple_insert(before: &Project, p: &mut Project) -> Result<(), Str
     let end = added.iter().map(|c| c.start + c.duration).max().unwrap();
     let mut excluded = added.iter().map(|c| c.id.clone()).collect::<Vec<_>>();
     let boundary = insertion_boundary(before, p, &added, start);
-    let magnetic_insert = p.magnetic_timeline && main_timing(p).len() != main_timing(before).len();
+    let main_insert = main_timing(p).len() != main_timing(before).len();
+    let magnetic_insert = p.magnetic_timeline && main_insert;
     let boundary = if magnetic_insert { start } else { boundary };
     for clip in p.tracks.iter_mut().flat_map(|t| &mut t.clips) {
         if excluded.contains(&clip.id) {
             clip.start += boundary - start;
         }
     }
-    if main_timing(p).len() != main_timing(before).len() {
+    if main_insert {
         excluded.extend(magnet_ids(before));
+    } else {
+        excluded.extend(outside_ripple_scope(p, &excluded));
     }
     shift_following(p, boundary, end - start, &excluded)
 }

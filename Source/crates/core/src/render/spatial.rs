@@ -44,11 +44,12 @@ fn legacy_neutral(p: &Properties) -> bool {
 }
 
 pub(super) fn is_neutral(p: &Properties) -> bool {
-    p.effect_strength == 0. || (legacy_neutral(p) && (p.effect_style == 0 || p.effect_amount == 0.))
+    (p.effect_strength == 0. && !p.has_effect_keys())
+        || (legacy_neutral(p) && (p.effect_style == 0 || p.effect_amount == 0.))
 }
 pub(super) fn filter(clip: &Clip, offset: i64) -> String {
     let p = &clip.props;
-    if p.effect_strength == 0. {
+    if p.effect_strength == 0. && !p.has_effect_keys() {
         return String::new();
     }
     let creative = super::creative_effects::filter(p, offset);

@@ -1,0 +1,39 @@
+void NewCustomizeParameter() {
+  NewIntParam("uStep", 0);
+  NewFloatParam("eItime", 0.0);
+  NewFloatParam("Anim01", 0.0);
+  NewFloatParam("Anim02", 0.0);
+  NewFloatParam("Anim03", 0.0);
+  NewFloatParam("Anim04", 0.0);
+}
+
+int Running(FilterData src_bg_data, FilterData src_fg_data, FilterData dst_data, int nOutWidth, int nOutHeight,int nOutPitch) {
+  int ret = 0;
+  FilterData emptyOut;
+  int nInputIndex = 0;
+  
+  // 计算时间和动画
+  float fSpeed = 1.0;
+  float frame_rate = float(GetFrameRate());
+  float iGlobalTime = float(GetCurrentTime()) / frame_rate;
+  float iTotalTime = float(GetTotalTime()) / frame_rate;
+  float fTime = min(float(iGlobalTime)/float(iTotalTime) * 2.5 * fSpeed, 1.0);
+  
+  // 动画曲线（可选）
+  float fAnim01 = KeySpline(vec4(.35,.02,.61,.98), fTime);
+  float fAnim02 = KeySpline(vec4(.07,.29,.72,.96), fTime);
+  float fAnim03 = KeySpline(vec4(.42,.0,.58,1.0), fTime);
+  float fAnim04 = KeySpline(vec4(.25,.46,.45,.94), fTime);
+
+  // 设置参数
+  SetInputFilterData(nInputIndex, src_fg_data);
+  SetFloatParam("Anim01", fAnim01);
+  SetFloatParam("Anim02", fAnim02);
+  SetFloatParam("Anim03", fAnim03);
+  SetFloatParam("Anim04", fAnim04);
+  SetFloatParam("eItime", iGlobalTime);
+  SetInputTextures(nInputIndex); 
+
+  ret = DoEffect(dst_data);
+  return ret;
+}

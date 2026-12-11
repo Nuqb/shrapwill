@@ -2,6 +2,8 @@ import { qaDir, debugUrl } from './test-support/paths.mjs';
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import assert from 'node:assert/strict';
 const qa = qaDir;
 const b = await chromium.connectOverCDP(debugUrl(9223));
 const p = b.contexts()[0].pages()[0];
@@ -61,6 +63,56 @@ result = await job(id);
 if (result.status !== 'complete') throw Error(JSON.stringify(result));
 if ((await fs.stat(path.join(qa, 'Native-export.mp4'))).size < 1000)
   throw Error('Export file missing');
+const excerpt = path.join(qa, 'Native-export-range.mp4');
+id = await call('start_export', {
+  path: excerpt,
+  settings: { width: 320, height: 180, quality: 'draft', encoder: 'software' },
+  frames: [75, 105],
+});
+result = await job(id);
+assert.equal(result.status, 'complete', result.message);
+const probe = execFileSync(path.resolve('../App/ffprobe.exe'), [
+  '-v',
+  'error',
+  '-show_entries',
+  'stream=codec_type,nb_frames,duration',
+  '-of',
+  'json',
+  excerpt,
+]);
+const { streams } = JSON.parse(probe);
+assert.equal(Number(streams.find((s) => s.codec_type === 'video').nb_frames), 30);
+assert(Math.abs(Number(streams.find((s) => s.codec_type === 'audio').duration) - 1) < 0.03);
+function samplePicture(file, seconds) {
+  return execFileSync(path.resolve('../App/ffmpeg.exe'), [
+    '-v',
+    'error',
+    '-ss',
+    String(seconds),
+    '-i',
+    file,
+    '-frames:v',
+    '1',
+    '-vf',
+    'scale=8:8',
+    '-f',
+    'rawvideo',
+    '-pix_fmt',
+    'rgb24',
+    'pipe:1',
+  ]);
+}
+for (const offset of [0, 0.5]) {
+  const actual = samplePicture(excerpt, offset);
+  const expected = samplePicture(path.join(qa, 'Native-export.mp4'), 2.5 + offset);
+  assert.equal(actual.length, 8 * 8 * 3);
+  assert.equal(expected.length, actual.length);
+  const difference = actual.reduce(
+    (sum, value, index) => sum + Math.abs(value - expected[index]),
+    0,
+  );
+  assert(difference / actual.length < 8, 'Excerpt picture should match the same timeline frame');
+}
 await call('autosave');
 const recovery = await call('startup');
 if (!recovery.recovery) throw Error('Recovery save missing');
@@ -105,6 +157,7 @@ await fs.writeFile(
         'three media types',
         'editing through Rust commands',
         'native export job',
+        'range export frame count, audio duration, and pictures across a cut',
         'autosave recovery',
         'missing media detection',
         'relink job',

@@ -1,3 +1,5 @@
+import { FavoriteCard, FavoriteToggle, useInspectorFavorites } from '../library/Favorites';
+import { compareNames } from '../../displayOrder';
 import type { Properties } from '../../types';
 import { defaults } from '../../types';
 import { filterPresets, neutralColor } from '../library/presets';
@@ -8,10 +10,13 @@ import { Ban } from 'lucide-react';
 import { InspectorSlider } from './InspectorSlider';
 import { ColorSection } from './ColorSection';
 import { InspectorSection } from './InspectorFields';
-const previews = colorPresetNames.map((name, index) => ({
-  name,
-  props: applyColorPreset(defaults, index),
-}));
+const previews = colorPresetNames
+  .map((name, index) => ({
+    name,
+    index,
+    props: applyColorPreset(defaults, index),
+  }))
+  .sort(compareNames);
 type Props = {
   value: Properties;
   disabled: boolean;
@@ -19,9 +24,11 @@ type Props = {
   onCommit: (next: Properties) => void;
 };
 export function ColorExtras({ value, disabled, onChange, onCommit }: Props) {
+  const { favorites, active, toggle } = useInspectorFavorites();
   return (
     <>
       <InspectorSection title="Preset">
+        <FavoriteToggle active={active} toggle={toggle} />
         <div className="color-preset-strip" aria-label="Default color presets">
           <button
             className="inspector-preset"
@@ -35,20 +42,23 @@ export function ColorExtras({ value, disabled, onChange, onCommit }: Props) {
             </span>
             <span>None</span>
           </button>
-          {previews.map((preset, index) => (
-            <button
-              className="inspector-preset"
-              key={preset.name}
-              title={preset.name}
-              disabled={disabled}
-              onClick={() => onCommit(applyColorPreset(value, index))}
-            >
-              <span className="color-preset-art">
-                <PresetArt sampleKey="color-inspector" active={false} settings={preset.props} />
-              </span>
-              <span>{preset.name}</span>
-            </button>
-          ))}
+          {previews
+            .filter((p) => !active || favorites.has('color:' + p.name))
+            .map((preset) => (
+              <FavoriteCard key={preset.name} scope={'color'} id={preset.name} name={preset.name}>
+                <button
+                  className="inspector-preset"
+                  title={preset.name}
+                  disabled={disabled}
+                  onClick={() => onCommit(applyColorPreset(value, preset.index))}
+                >
+                  <span className="color-preset-art">
+                    <PresetArt sampleKey="color-inspector" active={false} settings={preset.props} />
+                  </span>
+                  <span>{preset.name}</span>
+                </button>
+              </FavoriteCard>
+            ))}
         </div>
       </InspectorSection>
       <ColorSection title="LUT" form={{ value, disabled, onCommit, onChange: onCommit }}>

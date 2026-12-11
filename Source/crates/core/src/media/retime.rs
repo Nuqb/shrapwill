@@ -101,20 +101,20 @@ fn encode_part(r: &RetimeRequest<'_>, index: usize, chunk: f64) -> Result<String
     let seconds = chunk.min(r.seconds - offset);
     let rate = r.options.at((offset + seconds / 2.) / r.seconds);
     let output = r.destination.join(format!("part-{index:06}.mkv"));
-    let mut args = strings(&[
-        "-v",
-        "error",
-        "-y",
-        "-threads",
-        "2",
-        "-ss",
-        &(r.source_in + offset).to_string(),
-        "-t",
-        &seconds.to_string(),
-        "-i",
-        &r.asset.path,
-    ]);
-    if r.asset.kind == "video" {
+    let start = r.source_in + offset;
+    let sound = audio::span(&r.asset.path, start, seconds);
+    let picture = r.asset.kind == "video";
+    let mut args = strings(&["-v", "error", "-y"]);
+    if picture {
+        args.extend(strings(&["-threads", "2", "-ss", &start.to_string()]));
+        args.extend(strings(&["-t", &seconds.to_string(), "-i", &r.asset.path]));
+    }
+    if r.asset.has_audio {
+        args.extend(sound.input);
+        args.extend(strings(&["-map", if picture { "1:a:0" } else { "0:a:0" }]));
+    }
+    if picture {
+        args.extend(strings(&["-map", "0:v:0"]));
         let reverse = if r.options.reverse { "reverse," } else { "" };
         args.extend(strings(&[
             "-vf",
@@ -142,7 +142,10 @@ fn encode_part(r: &RetimeRequest<'_>, index: usize, chunk: f64) -> Result<String
         };
         args.extend(strings(&[
             "-af",
-            &format!("aresample=48000,{reverse}{speed},asetpts=PTS-STARTPTS"),
+            &format!(
+                "{},apad,atrim=duration={seconds},{reverse}{speed},asetpts=PTS-STARTPTS",
+                sound.filter
+            ),
             "-c:a",
             "pcm_s16le",
         ]));

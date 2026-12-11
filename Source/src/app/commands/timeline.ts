@@ -8,6 +8,10 @@ export const timelineHandlers = {
     const { setTool } = ctx;
     setTool('razor');
   },
+  tool_forward: (ctx) => ctx.setTool('forward'),
+  tool_backward: (ctx) => ctx.setTool('backward'),
+  tool_zoom: (ctx) => ctx.setTool('zoom'),
+  quick_text: (ctx) => void ctx.addTitle('quick-text', ctx.frame, ''),
   snapping: (ctx: CommandContext) => {
     const { setSnapping } = ctx;
     setSnapping((v) => !v);
@@ -15,6 +19,10 @@ export const timelineHandlers = {
   auto_ripple: (ctx: CommandContext) => {
     ctx.setPlaying(false);
     void ctx.edit({ type: 'set_auto_ripple', enabled: !ctx.p.autoRipple });
+  },
+  connected_clips: (ctx: CommandContext) => {
+    ctx.setPlaying(false);
+    void ctx.edit({ type: 'set_connected_clips', enabled: !ctx.p.connectedClips });
   },
   magnetic_timeline: (ctx: CommandContext) => {
     const { setPlaying, p, edit } = ctx;

@@ -22,17 +22,24 @@ mod analysis;
 pub mod audio;
 mod cache;
 mod direct;
+pub mod leveling;
+pub mod loudness;
 mod preparation_lock;
 mod preview;
 mod probe;
 mod process;
+mod remux;
 pub mod retime;
 mod settings;
+mod storage;
+pub mod webm;
 pub use cache::{evict_cache, managed_cache_size};
-pub use preview::{cache_key, prepare};
-pub use probe::probe;
+pub(crate) use preview::with_cache_dir;
+pub use preview::{cache_key, prepare, prepare_artwork, prepare_with, Preparation};
+pub use probe::{alpha_decoder, probe};
 pub use process::*;
-pub use settings::ExportSettings;
+pub use settings::{codec_name, ExportKind, ExportSettings};
+pub use storage::solid_state;
 #[cfg(test)]
 mod direct_tests;
 #[cfg(test)]

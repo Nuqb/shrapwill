@@ -16,6 +16,14 @@ const windowCall = (name) => call(`plugin:window|${name}`, { label: 'main' });
 await page.waitForSelector('.launcher');
 expect(await windowCall('is_decorated')).toBe(false);
 await expect(page.getByRole('button', { name: 'Close window', exact: true })).toBeVisible();
+const controls = page.locator('.window-controls > button');
+await controls.nth(1).focus();
+await page.keyboard.press('Shift+Tab');
+for (const button of await controls.all()) {
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS('outline-style', 'none');
+  await page.keyboard.press('Tab');
+}
 if (await windowCall('is_maximized'))
   await page.getByRole('button', { name: 'Restore window', exact: true }).click();
 await page.getByRole('button', { name: 'Maximize window', exact: true }).click();

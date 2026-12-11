@@ -1,0 +1,406 @@
+/* AI agent panel */
+.editor-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.editor-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.assistant-panel {
+  width: 340px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  margin: 5px 6px 5px 0;
+  background: var(--panel);
+  border-radius: 3px;
+  min-height: 0;
+}
+
+/* Header */
+.assistant-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.assistant-header > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.assistant-header strong {
+  font-size: 13px;
+}
+.assistant-header > button {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.assistant-header > button:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--panel2);
+}
+.assistant-header > button:disabled {
+  opacity: 0.35;
+}
+.assistant-status,
+.assistant-activity {
+  justify-self: start;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assistant-status:hover {
+  color: var(--text);
+}
+.assistant-activity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+}
+.assistant-activity > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.assistant-activity small {
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.assistant-activity i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: assistant-pulse 1.2s ease-in-out infinite;
+}
+.assistant-activity.waiting {
+  color: #f5c46b;
+}
+.assistant-activity.waiting i {
+  animation: none;
+}
+@keyframes assistant-pulse {
+  50% {
+    opacity: 0.3;
+    transform: scale(0.75);
+  }
+}
+
+/* Undo and usage */
+.assistant-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+}
+.assistant-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--text);
+}
+.assistant-actions span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Composer */
+.assistant-composer {
+  display: grid;
+  gap: 5px;
+  padding: 8px 12px 10px;
+}
+.assistant-composer-box {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 6px 6px 6px 10px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.assistant-composer textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  max-height: 180px;
+  resize: none;
+  padding: 5px 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.assistant-composer textarea:disabled {
+  cursor: not-allowed;
+}
+.assistant-send,
+.assistant-stop {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.assistant-send {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.assistant-send:disabled {
+  background: var(--line);
+  color: var(--muted);
+  cursor: default;
+}
+.assistant-stop {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, #f0a3a3 45%, var(--line));
+  color: #f3b9b9;
+  font-size: 12px;
+}
+.assistant-stop:hover {
+  border-color: #f0a3a3;
+  color: #f3b9b9;
+}
+.assistant-hint {
+  font-size: 10.5px;
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+/* While an agent works on its draft, and when its changes wait for review */
+.agent-strip {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  pointer-events: none;
+}
+.agent-strip > * {
+  pointer-events: auto;
+}
+.agent-working,
+.agent-review-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 999px;
+  background: var(--panel2);
+  border: 1px solid var(--accent-line);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  font-size: 12px;
+}
+.agent-working {
+  padding: 5px 6px 5px 12px;
+}
+.agent-review-bar {
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 6px 6px 6px 16px;
+  border-radius: 18px;
+}
+.agent-review-bar.reviewing {
+  background: var(--accent-soft);
+}
+.agent-working button,
+.agent-review-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.agent-review-bar button.primary {
+  border-color: transparent;
+}
+.agent-review-bar button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.agent-review-skipped {
+  position: relative;
+  color: var(--muted);
+}
+.agent-review-skipped summary {
+  cursor: pointer;
+}
+.agent-review-skipped[open] > :not(summary) {
+  max-width: 360px;
+}
+.agent-review-skipped ul {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 1;
+  width: 340px;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 10px 12px 10px 26px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel2);
+  color: var(--text);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+}
+.agent-review-skipped li + li {
+  margin-top: 4px;
+}
+.agent-review-skipped p {
+  display: none;
+}
+
+/* Review mode: the agent's changes, marked until the user accepts or discards them */
+.timeline-clip.agent-added,
+.timeline-clip.agent-changed {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 12px var(--accent-soft);
+  animation: agent-mark-in 0.6s ease-out;
+}
+.timeline-clip.agent-added::after {
+  content: '+';
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.agent-removed-ghost {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border: 1px dashed var(--accent-line);
+  border-radius: 4px;
+  background: repeating-linear-gradient(-45deg, transparent 0 6px, var(--accent-soft) 6px 8px);
+  pointer-events: none;
+}
+.agent-removed-ghost span {
+  display: block;
+  padding: 2px 6px;
+  font-size: 10px;
+  color: var(--muted);
+  text-decoration: line-through;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agent-mark {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  vertical-align: middle;
+  cursor: help;
+}
+.agent-changes-list {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--accent-line);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  font-size: 11px;
+}
+.agent-changes-list ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+}
+.inspector-review-lock {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+@keyframes agent-mark-in {
+  from {
+    box-shadow:
+      0 0 0 6px var(--accent-soft),
+      0 0 20px var(--accent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .timeline-clip.agent-added,
+  .timeline-clip.agent-changed {
+    animation: none;
+  }
+}
+
+/* An outside AI app asking to save, export, open a project or change a setting. */
+.external-approval {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 64px;
+  background: rgb(0 0 0 / 35%);
+}
+.external-approval:focus {
+  outline: none;
+}
+.external-approval:focus-visible .assistant-card {
+  outline: 2px solid var(--accent);
+}
+.external-approval .assistant-card {
+  width: min(420px, calc(100vw - 32px));
+  background: var(--panel2);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 45%);
+}
+
+@media (max-width: 1100px) {
+  .assistant-panel {
+    width: 290px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-activity i,
+  .assistant-message.streaming > :last-child::after {
+    animation: none;
+  }
+}

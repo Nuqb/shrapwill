@@ -1,0 +1,8 @@
+[
+  "analysis:outgoing-person",
+  "analysis:source-person",
+  "texture-timing:expression",
+  "texture-timing:fps",
+  "texture-timing:progress-span",
+  "texture-timing:video-frame"
+]

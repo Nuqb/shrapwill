@@ -1,0 +1,146 @@
+void NewCustomizeParameter(){
+	NewFboTexture();
+	NewIntParam("stepType", 0);
+	NewFloatParam("zoomProcess", 0.0);
+	NewFloatParam("lightProcess", 0.0);
+	NewFloatParam("rotateProcess", 0.0);
+	NewFloatParam("blurProcess", 0.0);
+	NewFloatParam("center_x", 0.0);
+	NewFloatParam("center_y", 0.0);
+}
+
+int Prepare(int outFrame_width, int outFrame_height, int outFrame_pitch){
+	ivec2 size_fixed = ivec2();
+    if (outFrame_width > outFrame_height) {
+        size_fixed = ivec2(548, 308);
+    } else {
+        size_fixed = ivec2(308, 548);
+    }
+	GLEffect radialBlur = GLEffect("A75765C5-7A80-4044-A532-51EB2E15024E");
+	Prepare(radialBlur, size_fixed.x, size_fixed.y, size_fixed.x * 4);
+	
+	GLEffect bloomEffect = GLEffect("D8450CCC-B075-43D2-BD5A-72E4A69C255C");
+	Prepare(bloomEffect, size_fixed.x, size_fixed.y, size_fixed.x * 4);
+	
+	return 0;
+}
+
+float easeInOutCirc(float x) {
+	return x < 0.5
+	  ? (1.0 - sqrt(1.0 - pow(2.0 * x, 2.0))) / 2.0
+	  : (sqrt(1.0 - pow(-2.0 * x + 2.0, 2.0)) + 1.0) / 2.0;
+}
+
+int Running(FilterData src_bg_data,FilterData src_fg_data,FilterData dst_data,
+            int nOutWidth,int nOutHeight,int nOutPitch){
+	FilterData emptyOut;
+	float frame_rate = GetFrameRate();
+	float iCurrentTime = GetCurrentTime() / frame_rate;
+	float iTotalTime = GetTotalTime() / frame_rate;
+	float iGlobalTime = fract(iCurrentTime / 5.0 * (1.0 + PREFIX("Speed")/100.0));
+	
+	ivec2 matSize = ivec2();
+	if (nOutWidth > nOutHeight) {
+		matSize = ivec2(548, 308);
+	} else {
+		matSize = ivec2(308, 548);
+	}
+	
+	float lightProcess = max(1.0-pow(abs(40.0*iGlobalTime-2.5), 0.5), 0.0) +
+						max(1.0-pow(abs(20.0*iGlobalTime-4.0), 0.5), 0.0) * 2.0 +
+						max(1.0-pow(abs(20.0*iGlobalTime-7.0), 0.5), 0.0) * 0.2 +
+						max(1.0-pow(abs(40.0*iGlobalTime-28.0), 0.5), 0.0);
+	
+	lightProcess = lightProcess * PREFIX("Glow")/100.0;
+	float zoomProcess = 0.0;
+	float rotateProcess = 0.0;
+	float center_x = 0.0;
+	float center_y = 0.0;
+	
+	if (iGlobalTime <= 0.05) {
+		zoomProcess = mix(0.0, -2.0, easeInOutCirc(iGlobalTime/0.05));
+		center_x = 0.5;
+		center_y = 0.0;
+	} else if (iGlobalTime > 0.05 && iGlobalTime <= 0.15) {
+		zoomProcess = mix(0.7, 0.2, ((iGlobalTime-0.05)/0.1));
+		center_x = mix(0.5, 0.7, (iGlobalTime-0.05)/0.1);
+		center_y = mix(0.0, 0.5, (iGlobalTime-0.05)/0.1);
+	} else if (iGlobalTime > 0.15 && iGlobalTime <= 0.4) {
+		zoomProcess = mix(0.2, 0.6, (min((iGlobalTime-0.15)/0.1, 1.0)));
+		if (iGlobalTime <= 0.3){
+			center_x = mix(0.7, 0.8, min((iGlobalTime-0.15)/0.15, 1.0));
+			center_y = mix(0.5, 0.6, min((iGlobalTime-0.15)/0.15, 1.0));
+		} else {
+			center_x = mix(0.8, 0.5, min((iGlobalTime-0.3)/0.1, 1.0));
+			center_y = mix(0.6, 0.4, min((iGlobalTime-0.3)/0.1, 1.0));
+		}
+	} else if (iGlobalTime > 0.4 && iGlobalTime <= 0.6) {
+		zoomProcess = mix(0.6, 0.1, (min((iGlobalTime-0.4)/0.2, 1.0)));
+		center_x = mix(0.5, 0.2, min((iGlobalTime-0.4)/0.1, 1.0));
+		center_y = mix(0.4, 0.1, min((iGlobalTime-0.4)/0.2, 1.0));
+	} else if (iGlobalTime > 0.6 && iGlobalTime <= 0.7) {
+		zoomProcess = mix(0.1, 0.4,((iGlobalTime-0.6)/0.1));
+		center_x = mix(0.2, 0.5, min((iGlobalTime-0.6)/0.1, 1.0));
+		center_y = mix(0.1, 0.5, min((iGlobalTime-0.6)/0.1, 1.0));
+	} else {
+		zoomProcess = mix(0.4, 0.0, (min((iGlobalTime-0.7)/0.3, 1.0)));
+		center_x = 0.5;
+		center_y = center_x;
+	}
+	
+	float blurProcess = zoomProcess;
+	if (iGlobalTime <= 0.15) {
+		rotateProcess = 0.0;
+	} else if (iGlobalTime <= 0.4) {
+		rotateProcess = mix(0.0, -0.7, min((iGlobalTime-0.15)/0.2, 1.0));
+	}  else if (iGlobalTime <= 0.6) {
+		rotateProcess = mix(-0.7, 0.0, min((iGlobalTime-0.4)/0.2, 1.0));
+	} else if (iGlobalTime <= 0.7) {
+		rotateProcess = mix(0.0, 0.6, min((iGlobalTime-0.6)/0.1, 1.0));
+	} else if (iGlobalTime <= 0.85)  {
+		rotateProcess = mix(0.6, -0.2, min((iGlobalTime-0.7)/0.15, 1.0));
+	} else {
+		rotateProcess = mix(-0.2, 0.0, min((iGlobalTime-0.85)/0.15, 1.0));
+	}
+	
+	SetFloatParam("zoomProcess", zoomProcess * PREFIX("Strength") / 100.0);
+	SetFloatParam("lightProcess", lightProcess);
+	SetFloatParam("blurProcess", blurProcess);
+	SetFloatParam("rotateProcess", rotateProcess * PREFIX("Strength") / 100.0);
+	SetFloatParam("center_x", center_x);
+	SetFloatParam("center_y", center_y);
+	
+	// int nInputIndex = 0;
+    // Base_Prepare(matSize.x, matSize.y, matSize.x * 4);
+    // SetIntParam("stepType", 0);
+    // SetInputFilterData(nInputIndex, src_fg_data);
+	// SetInputFilterData(nInputIndex, src_fg_data);
+    // int ret = DoEffect(emptyOut);
+    // SwapFboTexture(0);
+    // FilterData filterBuffer = FilterData(GetFboTextureNum(0), matSize.x, matSize.y, matSize.x * 4);
+	
+	GLEffect radialBlur = GLEffect("A75765C5-7A80-4044-A532-51EB2E15024E");
+	SET_PREFIX(radialBlur, "CenterX", center_x);
+	SET_PREFIX(radialBlur, "CenterY", center_y);
+	SET_PREFIX(radialBlur, "Radiate", 0.0);
+	SET_PREFIX(radialBlur, "Scale", 1.0-zoomProcess*0.2);
+	float maxBlurWidth = mix(0.0, 0.5, PREFIX("Strength")/100.0);
+	SET_PREFIX(radialBlur, "BlurWidth", mix(0.0, maxBlurWidth, blurProcess));
+	Running(radialBlur, src_bg_data, src_fg_data, emptyOut, nOutWidth, nOutHeight, nOutPitch);
+	FilterData blurData = FilterData(GetDstFboTextureNum(radialBlur), nOutWidth, nOutHeight, nOutPitch);
+	
+	GLEffect bloomEffect = GLEffect("D8450CCC-B075-43D2-BD5A-72E4A69C255C");
+	SET_PREFIX(bloomEffect, "intensity", PREFIX("Glow")/100.0*lightProcess);
+	SET_PREFIX(bloomEffect, "layers", 6);
+	Running(bloomEffect, src_bg_data, blurData, emptyOut, nOutWidth, nOutHeight, nOutPitch);
+	FilterData bloomData = FilterData(GetDstFboTextureNum(bloomEffect), nOutWidth, nOutHeight, nOutPitch);
+	
+	int nInputIndex = 0;
+	// Base_Prepare(nOutWidth, nOutHeight, nOutPitch);
+    // SetIntParam("stepType", 1);
+    SetInputFilterData(nInputIndex, src_fg_data);
+	SetInputFilterData(nInputIndex, bloomData);
+	
+    int ret = DoEffect(dst_data);
+	return ret;
+}

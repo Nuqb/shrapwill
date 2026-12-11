@@ -26,7 +26,7 @@ fn main() -> Result<(), String> {
     };
     let mut properties = Properties::default();
     let mut transition_kind = Some(kind.clone());
-    if kind.starts_with("filmora_") {
+    if kind.starts_with("fx_") {
         let entries: serde_json::Value = serde_json::from_str(include_str!(
             "../../../src/features/preview/ported/effects-manifest.json"
         ))
@@ -67,6 +67,8 @@ fn main() -> Result<(), String> {
             thumbnail_path: None,
             waveform: Default::default(),
             missing: false,
+            alpha_codec: None,
+            analysis: Default::default(),
         });
         project.tracks[0].clips.push(rc.clip);
     }
@@ -77,6 +79,7 @@ fn main() -> Result<(), String> {
         height: project.height,
         quality: "high".into(),
         encoder: "software".into(),
+        ..Default::default()
     };
     render::export(
         &ffmpeg,

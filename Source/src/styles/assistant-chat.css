@@ -1,0 +1,294 @@
+/* AI agent panel: messages, steps, notices and cards */
+/* Conversation */
+.assistant-messages,
+.assistant-empty {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.assistant-empty p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.assistant-empty .assistant-empty-title {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.assistant-empty .assistant-empty-label {
+  margin-top: 8px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.assistant-empty button {
+  justify-content: flex-start;
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.assistant-empty button:not(.primary):hover {
+  border-color: var(--accent-line);
+  background: var(--panel2);
+}
+.assistant-empty .primary {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 8px 14px;
+}
+.assistant-message {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.assistant-message.user {
+  align-self: flex-end;
+  max-width: 88%;
+  padding: 7px 11px;
+  border-radius: 12px 12px 3px 12px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  white-space: pre-wrap;
+}
+.assistant-message.reply > * {
+  margin: 0 0 8px;
+}
+.assistant-message.reply > :last-child {
+  margin-bottom: 0;
+}
+.assistant-message.reply ul,
+.assistant-message.reply ol {
+  padding-left: 18px;
+}
+.assistant-message.reply li + li {
+  margin-top: 3px;
+}
+.assistant-message.reply code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--panel2);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+.assistant-md-heading {
+  font-weight: 650;
+}
+.assistant-md-code {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--panel2);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11.5px;
+  white-space: pre-wrap;
+}
+.assistant-message.streaming > :last-child::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 13px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: var(--accent);
+  animation: assistant-pulse 1s steps(1) infinite;
+}
+
+/* Steps */
+.assistant-steps {
+  display: grid;
+  gap: 4px;
+  padding-left: 2px;
+  border-left: 2px solid var(--line);
+  padding: 2px 0 2px 10px;
+}
+.assistant-step,
+.assistant-step-group {
+  font-size: 12px;
+  color: var(--muted);
+}
+.assistant-step,
+.assistant-step summary,
+.assistant-step-group summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+details.assistant-step {
+  display: block;
+}
+.assistant-step summary,
+.assistant-step-group summary {
+  cursor: pointer;
+  list-style: none;
+}
+.assistant-step summary::-webkit-details-marker,
+.assistant-step-group summary::-webkit-details-marker {
+  display: none;
+}
+.assistant-step summary:hover,
+.assistant-step-group summary:hover {
+  color: var(--text);
+}
+.assistant-step svg,
+.assistant-step-group svg {
+  flex: none;
+}
+.assistant-step-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assistant-step small {
+  flex: none;
+  margin-left: auto;
+  font-size: 11px;
+}
+.assistant-step.running {
+  color: var(--text);
+}
+.assistant-step.waiting {
+  color: #f5c46b;
+}
+.assistant-step.error {
+  color: #f0a3a3;
+}
+.assistant-step.declined .assistant-step-label {
+  text-decoration: line-through;
+}
+.assistant-step[open]:not([data-collapsing]) > summary .assistant-step-open,
+.assistant-step-group[open]:not([data-collapsing]) > summary .assistant-step-open {
+  transform: rotate(90deg);
+}
+.assistant-step-group[open] > .assistant-steps {
+  margin-top: 6px;
+}
+.assistant-step pre {
+  margin: 6px 0 2px;
+  max-height: 180px;
+  overflow: auto;
+  padding: 8px;
+  background: var(--panel2);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* Notices */
+.assistant-notice {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.assistant-notice p {
+  margin: 0;
+  display: flex;
+  gap: 7px;
+  line-height: 1.45;
+}
+.assistant-notice svg {
+  flex: none;
+  margin-top: 1px;
+}
+.assistant-notice.error {
+  padding: 9px 10px;
+  border: 1px solid color-mix(in srgb, #f0a3a3 40%, var(--line));
+  border-radius: 8px;
+  background: color-mix(in srgb, #f0a3a3 7%, var(--panel));
+  color: #f3b9b9;
+}
+.assistant-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.assistant-notice-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 12px;
+}
+
+/* Approval and question cards */
+.assistant-card {
+  display: grid;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid var(--accent-line);
+  border-radius: 9px;
+  background: var(--panel2);
+  font-size: 12px;
+}
+.assistant-card p {
+  margin: 0;
+  line-height: 1.45;
+}
+.assistant-card-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--text);
+}
+.assistant-card-title svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--accent);
+}
+.assistant-card-body {
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.assistant-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.assistant-card-actions button,
+.assistant-card-answer button {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.assistant-card-actions button:not(.primary):hover {
+  border-color: var(--accent-line);
+}
+.assistant-card-actions .primary {
+  border-color: transparent;
+}
+.assistant-card-answer {
+  display: flex;
+  gap: 6px;
+}
+.assistant-card-answer input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--text);
+}
+.assistant-card-answer button:disabled {
+  opacity: 0.45;
+}

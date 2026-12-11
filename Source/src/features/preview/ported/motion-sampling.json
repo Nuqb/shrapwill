@@ -1,0 +1,5 @@
+{
+  "header": "#undef FUNCNAME\n#define FUNCNAME shrapwillEffect\nvec2 shrapwillPoint;\nvec4 shrapwillMotionTap(vec2 mapped, float orientation, vec4 sampled) {\n    if (hostTransparentEdges && (orientation <= 0.0 || any(lessThan(mapped, vec2(0.))) || any(greaterThan(mapped, vec2(1.))))) return vec4(0.);\n    return sampled;\n}\nvec2 shrapwillMotionUV(vec2 uv, vec2 dx, vec2 dy, float area) {\n    if (hostMotionSign >= 0.) return uv;\n    vec2 delta = uv - shrapwillPoint;\n    if (abs(area) < 0.00001) return shrapwillPoint - delta;\n    return shrapwillPoint - vec2(dy.y * delta.x - dy.x * delta.y, dx.x * delta.y - dx.y * delta.x) / area;\n}",
+  "slot": "vec4 shrapwillTapN(vec2 uv) {\n    vec2 dx = dFdx(uv) / dFdx(shrapwillPoint.x);\n    vec2 dy = dFdy(uv) / dFdy(shrapwillPoint.y);\n    float area = dx.x * dy.y - dx.y * dy.x;\n    vec2 mapped = shrapwillMotionUV(uv, dx, dy, area);\n    return shrapwillMotionTap(mapped, area, INPUTN(mapped));\n}\n#undef INPUTN\n#define INPUTN(p) shrapwillTapN(p)",
+  "footer": "vec4 transition(vec2 p) {\n    shrapwillPoint = p;\n    return shrapwillEffect(p);\n}"
+}

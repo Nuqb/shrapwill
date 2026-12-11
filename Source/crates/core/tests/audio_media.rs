@@ -220,6 +220,7 @@ fn export_uses_processed_audio_and_ducking_across_render_boundaries() {
         height: 64,
         quality: "draft".into(),
         encoder: "software".into(),
+        ..Default::default()
     };
     let destination = f.dir.join("export.mp4");
     render::export(
@@ -278,4 +279,102 @@ fn export_uses_processed_audio_and_ducking_across_render_boundaries() {
     let late = energy(&shifted[192000..211200], 0);
     assert!((early / before - 1.).abs() < 0.1);
     assert!((late / before - 10_f64.powf(-12. / 10.)).abs() < 0.015);
+}
+
+#[test]
+fn loudness_measures_clip_effects_and_reports_silence() {
+    use cutline_core::media::{
+        leveling,
+        loudness::{measure, LoudnessRequest},
+    };
+    let f = Fixture::new();
+    let measure_source = |source: &Path, settings: &AudioSettings| {
+        let momentary = measure(LoudnessRequest {
+            ffmpeg: &f.ffmpeg,
+            source,
+            source_in: 0.5,
+            duration: 3.,
+            settings,
+            cancel: &f.cancel,
+        })
+        .unwrap();
+        assert!((28..=32).contains(&momentary.len()), "{}", momentary.len());
+        leveling::typical(&leveling::smoothed(&momentary))
+    };
+    let plain = measure_source(&f.source, &AudioSettings::default()).unwrap();
+    assert!((-35. ..-10.).contains(&plain), "{plain}");
+    let already_normalized = measure_source(
+        &f.source,
+        &AudioSettings {
+            normalize: true,
+            normalize_target: -10.,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!((already_normalized - plain).abs() < 0.1);
+    let boosted = measure_source(
+        &f.source,
+        &AudioSettings {
+            equalizer: [6.; 10],
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!(boosted - plain > 4., "{plain} -> {boosted}");
+    let silent = f.dir.join("silent.wav");
+    let mut args = media::strings(&[
+        "-v",
+        "error",
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        "anullsrc=r=48000:cl=stereo",
+        "-t",
+        "4",
+    ]);
+    args.push(silent.to_string_lossy().into_owned());
+    media::capture(&f.ffmpeg, &args, &f.cancel, 1024).unwrap();
+    assert_eq!(measure_source(&silent, &AudioSettings::default()), None);
+}
+
+#[test]
+fn leveling_turns_down_only_the_loud_half_of_a_clip() {
+    use cutline_core::media::{
+        leveling,
+        loudness::{measure, LoudnessRequest},
+    };
+    let f = Fixture::new();
+    let mixed = f.dir.join("mixed.wav");
+    let mut args = media::strings(&[
+        "-v",
+        "error",
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        r"aevalsrc=if(lt(t\,5)\,0.05\,0.5)*sin(2*PI*440*t):s=48000:d=10",
+    ]);
+    args.push(mixed.to_string_lossy().into_owned());
+    media::capture(&f.ffmpeg, &args, &f.cancel, 1024).unwrap();
+    let momentary = measure(LoudnessRequest {
+        ffmpeg: &f.ffmpeg,
+        source: &mixed,
+        source_in: 0.,
+        duration: 10.,
+        settings: &AudioSettings::default(),
+        cancel: &f.cancel,
+    })
+    .unwrap();
+    let levels = leveling::smoothed(&momentary);
+    let target = leveling::track_target(std::slice::from_ref(&levels)).unwrap();
+    let keys = leveling::envelope(&levels, target, 10.);
+    let at = |seconds: f64| {
+        keys.iter()
+            .min_by(|a, b| (a[0] - seconds).abs().total_cmp(&(b[0] - seconds).abs()))
+            .unwrap()[1]
+    };
+    assert!(at(8.) < -3., "{target} {keys:?}");
+    assert!((0. ..=6.).contains(&at(2.)), "{target} {keys:?}");
 }

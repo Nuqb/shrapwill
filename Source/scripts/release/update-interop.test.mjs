@@ -40,14 +40,30 @@ test('Rust verifies and stages Node release artifacts, and rejects tampering', a
   const key = Buffer.from(publicKey.export({ format: 'jwk' }).x, 'base64url').toString('base64');
   const build = spawnSync(
     'cargo',
-    ['build', '-p', 'shrapwill-updater', '--example', 'verify_fixture', '--offline'],
+    [
+      'build',
+      '-p',
+      'shrapwill-updater',
+      '--example',
+      'verify_fixture',
+      '--offline',
+      '--message-format=json-render-diagnostics',
+    ],
     { cwd: source, encoding: 'utf8', windowsHide: true },
   );
-  assert.equal(build.status, 0, build.stderr);
-  const executable = path.join(
-    source,
-    'target/debug/examples/verify_fixture' + (process.platform === 'win32' ? '.exe' : ''),
-  );
+  assert.equal(build.status, 0, build.error?.message || build.stderr);
+  const artifactMessage = build.stdout
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => JSON.parse(line))
+    .find(
+      (message) =>
+        message.reason === 'compiler-artifact' &&
+        message.target.kind.includes('example') &&
+        message.target.name === 'verify_fixture',
+    );
+  const executable = artifactMessage?.executable;
+  assert.ok(executable, 'Cargo did not report the verify_fixture executable');
   const run = () =>
     spawnSync(executable, [manifest, key, archive, app], { encoding: 'utf8', windowsHide: true });
   const verified = run();

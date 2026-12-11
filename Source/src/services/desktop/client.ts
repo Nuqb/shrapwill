@@ -5,25 +5,58 @@ import type { Snapshot } from '../../types';
 import { EditorStateStore, type UpdateAck } from './stateUpdates';
 export const desktop = isTauri();
 export const editorState = new EditorStateStore(() => invoke<Snapshot>('editor_snapshot'));
+/** The AI agent's draft of the project, which the user reviews before it is applied. */
+export const draftState = new EditorStateStore(() => invoke<Snapshot>('agent_draft_snapshot'), {
+  newSessions: true,
+});
+/** Which copy of the project a command acts on: the user's or the agent's draft. */
+export type Workspace = 'main' | 'draft';
 const compactCommands = new Set([
   'edit',
+  'assistant_edits',
+  'edit_properties_patch',
+  'apply_captions',
   'history',
   'clipboard',
   'new_project',
   'open_project',
   'recover_project',
   'save',
+  'agent_draft_accept',
 ]);
+/** Commands that change the user's project; they wait while the user reviews the agent's changes. */
+const projectChanges = new Set([
+  'edit',
+  'history',
+  'clipboard',
+  'assistant_edits',
+  'edit_properties_patch',
+  'apply_captions',
+  'retime_clip',
+  'import_media',
+  'import_media_now',
+  'import_sticker',
+  'add_content_media',
+  'relink_media',
+]);
+let reviewing = false;
+/** While on, the user's own project edits are refused, since the timeline shows the proposal. */
+export function setReviewing(on: boolean) {
+  reviewing = on;
+}
 export async function call<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
   if (!desktop) throw Error('Open the Shrapwill desktop app to edit local media.');
+  if (reviewing && args.workspace !== 'draft' && projectChanges.has(command))
+    throw Error('Leave review to edit.');
   if (compactCommands.has(command)) {
+    const store = args.workspace === 'draft' ? draftState : editorState;
     const result = await invoke<UpdateAck | { snapshot: UpdateAck; selected: string[] }>(command, {
       ...args,
       compact: true,
     });
     if ('snapshot' in result)
-      return { ...result, snapshot: await editorState.waitFor(result.snapshot) } as T;
-    return (await editorState.waitFor(result)) as T;
+      return { ...result, snapshot: await store.waitFor(result.snapshot) } as T;
+    return (await store.waitFor(result)) as T;
   }
   const result = await invoke<T>(command, args);
   if (command === 'startup') {
@@ -84,10 +117,19 @@ export async function saveProjectPath(name: string) {
     filters: [{ name: 'Shrapwill project', extensions: ['cutline'] }],
   });
 }
-export async function exportPath(name: string) {
-  return save({
-    title: 'Export video',
-    defaultPath: `${name}.mp4`,
-    filters: [{ name: 'MP4 video', extensions: ['mp4'] }],
+/** Asks for the folder exports are saved in. */
+export async function chooseExportFolder(current: string) {
+  const folder = await open({
+    directory: true,
+    multiple: false,
+    title: 'Save exports to',
+    defaultPath: current || undefined,
   });
+  return typeof folder === 'string' ? folder : null;
+}
+/** The user's Videos folder, where exports go until another folder is chosen. */
+export async function videosFolder() {
+  if (!desktop) return '';
+  const { videoDir } = await import('@tauri-apps/api/path');
+  return videoDir().catch(() => '');
 }

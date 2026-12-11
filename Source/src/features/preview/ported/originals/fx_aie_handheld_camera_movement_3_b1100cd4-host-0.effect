@@ -1,0 +1,38 @@
+void Init(){
+    m_IsNeedCpuFrame = false;
+}
+
+void NewCustomizeParameter(){
+    NewFboTexture();
+    NewFloatParam("uShakeX", 0.0);
+    NewFloatParam("uShakeY", 0.0); 
+    NewFloatParam("uRotation", 0.0);
+    NewFloatParam("uZoomFactor", 1.0);
+}
+
+int Running(FilterData src_bg_data,FilterData src_fg_data,FilterData dst_data,
+            int nOutWidth,int nOutHeight,int nOutPitch){
+    
+    float frameRate = GetFrameRate();
+    float currentTime = GetCurrentTime() / frameRate;
+    float intensity = PREFIX(Intensity) / 100.0;
+    float speed = mix(0.5, 2.0, PREFIX(Speed) / 100.0);
+    float zoom = 1.0 + PREFIX(Zoom) / 100.0;
+    
+    // 调整后的运动参数 - 画八字效果
+    float runCycle = sin(currentTime * speed * 6.28318) * 0.15 * intensity; // 减少左右晃动
+    float stepImpact = (sin(currentTime * speed * 6.28318 * 2.0) * 0.8 + 0.2) * 0.25 * intensity; // 增强上下晃动并形成八字
+    
+    // 更柔和的旋转
+    float rotation = sin(currentTime * speed * 6.28318 * 1.5) * 0.05; 
+    
+    SetFloatParam("uShakeX", runCycle);
+    SetFloatParam("uShakeY", stepImpact); 
+    SetFloatParam("uRotation", rotation);
+    SetFloatParam("uZoomFactor", zoom);
+    
+    int nInputIndex = 0;
+    SetInputFilterData(nInputIndex, src_fg_data);
+    
+    return DoEffect(dst_data);
+}

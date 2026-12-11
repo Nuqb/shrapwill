@@ -1,20 +1,14 @@
 import { overlayMotion } from './features/overlays/motion';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, X, Plus, RotateCcw, AlertTriangle, Check } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Search, X, RotateCcw, Check, Keyboard } from 'lucide-react';
 import { useDialogFocus } from './features/settings/useDialogFocus';
 import { ShortcutSettingsHeader } from './features/settings/ShortcutSettingsHeader';
-import {
-  actionIds,
-  commands,
-  defaultBindings,
-  fromKeyboard,
-  bindingProblem,
-  conflicts,
-  assignBindings,
-  displayBinding,
-  type ActionId,
-  type Bindings,
-} from './shortcuts';
+import { ShortcutKeyboard } from './features/settings/ShortcutKeyboard';
+import { useHeldModifiers } from './features/settings/useHeldModifiers';
+import { useShortcutRecorder } from './features/settings/useShortcutRecorder';
+import { ShortcutRow } from './features/settings/ShortcutRow';
+import { bindingKey, type Modifier } from './features/settings/shortcutKeyboardLayout';
+import { actionIds, commands, defaultBindings, displayBinding, type Bindings } from './shortcuts';
 export default function ShortcutSettings({
   bindings,
   onSave,
@@ -27,99 +21,50 @@ export default function ShortcutSettings({
   onBack?: () => void;
 }) {
   const dialog = useDialogFocus();
-  const [draft, setDraft] = useState<Bindings>(() => structuredClone(bindings)),
-    [query, setQuery] = useState(''),
+  const draftState = useState<Bindings>(() => structuredClone(bindings));
+  const [draft, setDraft] = draftState;
+  const recorder = useShortcutRecorder(draftState);
+  const { recording } = recorder;
+  const [query, setQuery] = useState(''),
     [category, setCategory] = useState('All commands'),
-    [recording, setRecording] = useState<{ id: ActionId; index: number } | null>(null),
-    [pending, setPending] = useState<{ id: ActionId; values: string[]; owners: ActionId[] } | null>(
-      null,
-    ),
     [error, setError] = useState(''),
-    [pressed, setPressed] = useState(''),
-    [confirmReset, setConfirmReset] = useState(false);
-  const field = useRef<HTMLInputElement>(null);
+    [confirmReset, setConfirmReset] = useState(false),
+    [showKeyboard, setShowKeyboard] = useState(true),
+    [toggledModifiers, setToggledModifiers] = useState<ReadonlySet<Modifier>>(new Set()),
+    [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const heldModifiers = useHeldModifiers(showKeyboard && !recording);
+  const keyboardModifiers = heldModifiers.size ? heldModifiers : toggledModifiers;
+  function toggleModifier(modifier: Modifier) {
+    const next = new Set(toggledModifiers);
+    if (!next.delete(modifier)) next.add(modifier);
+    setToggledModifiers(next);
+  }
   const categories = ['All commands', ...new Set(actionIds.map((id) => commands[id].category))];
   const rows = useMemo(
     () =>
       actionIds.filter(
         (id) =>
           (category === 'All commands' || commands[id].category === category) &&
+          (!selectedKey || draft[id].some((binding) => bindingKey(binding) === selectedKey)) &&
           `${commands[id].name} ${id === 'tool_razor' ? 'scissors quick split' : id === 'tool_select' ? 'cursor' : ''} ${commands[id].category} ${draft[id].map(displayBinding).join(' ')}`
             .toLowerCase()
             .replace(/[+\s]/g, '')
             .includes(query.toLowerCase().replace(/[+\s]/g, '')),
       ),
-    [draft, query, category],
+    [draft, query, category, selectedKey],
   );
-  function apply(id: ActionId, values: string[]) {
-    const owners = conflicts(draft, id, values);
-    if (owners.length) {
-      setPending({ id, values, owners });
-      setRecording(null);
-      return;
-    }
-    setDraft(assignBindings(draft, id, values));
-    setRecording(null);
-    setError('');
-  }
-  useEffect(() => {
-    if (recording) {
-      field.current?.focus();
-      setPressed('');
-      setError('');
-    }
-  }, [recording?.id, recording?.index]);
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (!recording) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (e.key === 'Escape') {
-        setRecording(null);
-        setError('');
-        return;
-      }
-      if (e.repeat) return;
-      if (e.getModifierState('AltGraph')) {
-        setError('AltGr is used for typing. Use the left Ctrl and Alt keys for a shortcut.');
-        return;
-      }
-      const combination = fromKeyboard(e);
-      if (!combination) {
-        setPressed(
-          [e.ctrlKey ? 'Ctrl' : null, e.altKey ? 'Alt' : null, e.shiftKey ? 'Shift' : null]
-            .filter(Boolean)
-            .join('+') + '+…',
-        );
-        return;
-      }
-      setPressed(displayBinding(combination));
-      const problem = bindingProblem(combination);
-      if (problem) {
-        setError(problem);
-        return;
-      }
-      const values = [...draft[recording.id]];
-      if (recording.index < values.length) values[recording.index] = combination;
-      else values.push(combination);
-      apply(recording.id, values);
-    };
-    window.addEventListener('keydown', key, true);
-    return () => window.removeEventListener('keydown', key, true);
-  }, [recording, draft]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !recording) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (pending) setPending(null);
-        else if (confirmReset) setConfirmReset(false);
+        if (confirmReset) setConfirmReset(false);
         else onClose();
       }
     };
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
-  }, [onClose, recording, pending, confirmReset]);
+  }, [onClose, recording, confirmReset]);
   return (
     <div ref={overlayMotion} className="modal-backdrop shortcut-backdrop">
       <section
@@ -150,57 +95,22 @@ export default function ShortcutSettings({
               <option key={c}>{c}</option>
             ))}
           </select>
+          {selectedKey && (
+            <span className="shortcut-key-filter">
+              Key: {displayBinding(selectedKey)}
+              <button aria-label="Clear key filter" onClick={() => setSelectedKey(null)}>
+                <X size={11} />
+              </button>
+            </span>
+          )}
+          <button
+            className={`shortcut-keyboard-toggle ${showKeyboard ? 'active' : ''}`}
+            aria-pressed={showKeyboard}
+            onClick={() => setShowKeyboard(!showKeyboard)}
+          >
+            <Keyboard size={14} /> Keyboard
+          </button>
         </div>
-        {recording && (
-          <div className="shortcut-recorder">
-            <div>
-              <strong>Press a shortcut for {commands[recording.id].name}</strong>
-              <span>Press all modifiers together, then the key. Escape cancels.</span>
-            </div>
-            <input
-              ref={field}
-              readOnly
-              value={pressed || 'Listening…'}
-              aria-label="Record keyboard shortcut"
-            />
-            <button
-              aria-label="Cancel shortcut recording"
-              onClick={() => {
-                setRecording(null);
-                setError('');
-              }}
-            >
-              <X size={17} />
-            </button>
-          </div>
-        )}
-        {pending && (
-          <div className="shortcut-conflict" role="alert">
-            <AlertTriangle size={19} />
-            <div>
-              <strong>Shortcut already assigned</strong>
-              <p>
-                {pending.owners.map((id) => commands[id].name).join(', ')} already uses this
-                combination. Reassign it to {commands[pending.id].name}?
-              </p>
-              <div>
-                <button
-                  className="primary"
-                  onClick={() => {
-                    setDraft(assignBindings(draft, pending.id, pending.values, true));
-                    setPending(null);
-                    setError('');
-                  }}
-                >
-                  Reassign shortcut
-                </button>
-                <button className="secondary" onClick={() => setPending(null)}>
-                  Keep existing
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
         {error && (
           <div className="shortcut-error" role="alert">
             {error}
@@ -218,8 +128,8 @@ export default function ShortcutSettings({
                   onClick={() => {
                     setDraft(defaultBindings());
                     setConfirmReset(false);
-                    setRecording(null);
-                    setPending(null);
+                    recorder.cancel();
+                    recorder.dismissNotice();
                   }}
                 >
                   Restore defaults
@@ -231,74 +141,47 @@ export default function ShortcutSettings({
             </div>
           </div>
         )}
+        {showKeyboard && (
+          <ShortcutKeyboard
+            bindings={draft}
+            modifiers={keyboardModifiers}
+            selectedKey={selectedKey}
+            highlighted={recording?.id ?? null}
+            onToggleModifier={toggleModifier}
+            onSelectKey={setSelectedKey}
+          />
+        )}
         <div className="shortcut-list">
           <div className="shortcut-list-heading">
             <span>Command</span>
             <span>Assigned shortcuts</span>
           </div>
           {rows.map((id) => (
-            <div
-              className={`shortcut-row ${recording?.id === id ? 'recording' : ''}`}
+            <ShortcutRow
               key={id}
-              data-command={id}
-            >
-              <div>
-                <strong>{commands[id].name}</strong>
-                <span>{commands[id].category}</span>
-              </div>
-              <div className="shortcut-bindings">
-                {draft[id].map((value, index) => (
-                  <span className="shortcut-chip" key={`${index}-${value}`}>
-                    <button
-                      aria-label={`Change ${commands[id].name} shortcut ${index + 1}`}
-                      onClick={() => {
-                        setPending(null);
-                        setRecording({ id, index });
-                      }}
-                    >
-                      {displayBinding(value)}
-                    </button>
-                    <button
-                      aria-label={`Remove ${displayBinding(value)} from ${commands[id].name}`}
-                      onClick={() =>
-                        setDraft({ ...draft, [id]: draft[id].filter((_, i) => i !== index) })
-                      }
-                    >
-                      <X size={11} />
-                    </button>
-                  </span>
-                ))}
-                {!draft[id].length && <span className="unassigned">Unassigned</span>}
-                <button
-                  className="add-shortcut"
-                  disabled={draft[id].length >= 8}
-                  aria-label={`Add shortcut for ${commands[id].name}`}
-                  onClick={() => {
-                    setPending(null);
-                    setRecording({ id, index: draft[id].length });
-                  }}
-                >
-                  <Plus size={14} />
-                </button>
-                <button
-                  className="reset-shortcut"
-                  aria-label={`Reset ${commands[id].name} shortcuts`}
-                  onClick={() => apply(id, [...commands[id].defaults])}
-                >
-                  <RotateCcw size={13} />
-                </button>
-              </div>
-            </div>
+              id={id}
+              bindings={draft[id]}
+              recorder={recorder}
+              onRemove={(index) => {
+                recorder.dismissNotice();
+                setDraft({ ...draft, [id]: draft[id].filter((_, i) => i !== index) });
+              }}
+            />
           ))}
-          {!rows.length && <p className="no-shortcuts">No matching commands.</p>}
+          {!rows.length && (
+            <p className="no-shortcuts">
+              {selectedKey
+                ? `No commands use ${displayBinding(selectedKey)}.`
+                : 'No matching commands.'}
+            </p>
+          )}
         </div>
         <footer>
           <div>
             <button
               className="text-button"
               onClick={() => {
-                setRecording(null);
-                setPending(null);
+                recorder.cancel();
                 setConfirmReset(true);
               }}
             >
@@ -312,7 +195,7 @@ export default function ShortcutSettings({
             </button>
             <button
               className="primary"
-              disabled={!!recording || !!pending || confirmReset}
+              disabled={!!recording || confirmReset}
               onClick={() => {
                 try {
                   onSave(draft);

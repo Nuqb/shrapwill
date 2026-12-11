@@ -9,11 +9,28 @@ export interface Gesture {
   sourceTrack: string;
   origin: Clip;
   ids: string[];
+  /** Frame of the clip edge the drag snapped to, shown as a guide line. */
+  snapGuide?: number | null;
 }
 export function linkedClipIds(project: Project, ids: string[]): string[] {
   const clips = project.tracks.flatMap((t) => t.clips);
   const links = new Set(clips.filter((c) => ids.includes(c.id) && c.link).map((c) => c.link));
   return clips.filter((c) => ids.includes(c.id) || (c.link && links.has(c.link))).map((c) => c.id);
+}
+/**
+ * Whether clips can be dropped from `source` onto `target`. Mirrors the core's
+ * move rule: the same kind, or only titles moving between non-audio lanes.
+ */
+export function acceptsDrop(source: Track, target: Track, ids: string[]): boolean {
+  if (target.locked) return false;
+  if (source.kind === target.kind) return true;
+  const moving = source.clips.filter((c) => ids.includes(c.id));
+  return (
+    source.kind !== 'audio' &&
+    target.kind !== 'audio' &&
+    moving.length > 0 &&
+    moving.every((c) => !!c.title)
+  );
 }
 export function clampGestureDelta(project: Project, g: Gesture, requested: number): number {
   const affected = new Set(linkedClipIds(project, g.edge === 'move' ? g.ids : [g.id]));
@@ -25,7 +42,8 @@ export function clampGestureDelta(project: Project, g: Gesture, requested: numbe
     high = Infinity;
   for (const c of clips) {
     if (g.edge === 'left') {
-      low = Math.max(low, -Math.round(c.sourceIn * fps), -c.start);
+      low = Math.max(low, -c.start);
+      if (!c.title) low = Math.max(low, -Math.round(c.sourceIn * fps));
       high = Math.min(high, c.duration - 1);
     } else {
       low = Math.max(low, 1 - c.duration);
@@ -69,7 +87,7 @@ export function gestureTracks(project: Project, g: Gesture | null): Track[] {
   if (g.edge === 'move' && g.track !== g.sourceTrack) {
     const source = tracks.find((t) => t.id === g.sourceTrack),
       target = tracks.find((t) => t.id === g.track);
-    if (source && target && !target.locked && source.kind === target.kind) {
+    if (source && target && acceptsDrop(source, target, g.ids)) {
       const moved = source.clips.filter((c) => g.ids.includes(c.id));
       source.clips = source.clips.filter((c) => !g.ids.includes(c.id));
       target.clips.push(...moved);

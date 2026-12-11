@@ -19,6 +19,9 @@ fn identity_lut() {
             font_size: 72.,
             color: "#ffffff".into(),
             image_path: None,
+            template: None,
+            format: Default::default(),
+            caption: None,
         }),
         transition: None,
     };

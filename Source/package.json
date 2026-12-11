@@ -1,15 +1,20 @@
 {
   "name": "shrapwill",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
+    "prepare:speech": "node scripts/speech/prepare.mjs",
+    "prepare:mcp": "node scripts/prepare-mcp.mjs",
     "tauri": "node scripts/tauri.mjs",
     "publish:app": "node scripts/publish-app.mjs",
     "test:release": "node --test scripts/release/publish.test.mjs scripts/launcher/launcher.test.mjs",
     "test": "vitest run src",
+    "test:content-pack": "node --test scripts/source-pack/pack.test.mjs scripts/source-motion-media.test.mjs scripts/import-clip-motion-panel.test.mjs scripts/sound-folder.test.mjs",
+    "test:titles": "node --test scripts/source-titles/titles.test.mjs scripts/source-title-support.test.mjs",
+    "test:script-translator": "node --test scripts/source-script/translator.test.mjs scripts/source-script/ae-layout.test.mjs && node scripts/source-script/host-regression.test.mjs",
     "test:updates": "node --test scripts/release/update-artifacts.test.mjs scripts/release/update-interop.test.mjs scripts/update-helper/helper.test.mjs scripts/update-helper/installer.test.mjs",
     "test:updates-ui": "node scripts/updates-ui-test.mjs",
     "setup:update-signing": "node scripts/setup-update-signing.mjs",
@@ -26,6 +31,7 @@
     "package:source": "node scripts/package-source.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.32",
     "@tauri-apps/api": "^2.10.0",
     "@tauri-apps/plugin-dialog": "^2.6.0",
     "lucide-react": "^0.577.0",
@@ -35,6 +41,7 @@
   "devDependencies": {
     "@playwright/test": "^1.57.0",
     "@tauri-apps/cli": "^2.10.0",
+    "@types/node": "24.10.1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.1.0",

@@ -1,8 +1,13 @@
 import { ChevronDown } from 'lucide-react';
 import type { Clip, Edit, FrameRate } from '../../types';
-import { transitionPresets } from '../library/presets';
 import { useTransitionSettings } from './useTransitionSettings';
-import { unavailableOriginal } from '../preview/ported/availability';
+import {
+  missingContentNotice,
+  missingPackRecipe,
+  unavailableOriginal,
+} from '../preview/ported/availability';
+import { useTransitionPresets } from '../library/packPresets';
+import { NumberField } from '../fields/NumberField';
 
 type Props = {
   clip: Clip;
@@ -12,6 +17,9 @@ type Props = {
 };
 export function TransitionControls({ clip, fps, disabled, edit }: Props) {
   const { frames, setFrames, commit } = useTransitionSettings({ clip, fps, edit });
+  const transitionPresets = useTransitionPresets();
+  const kind = clip.transition?.kind;
+  const missing = !!kind && missingPackRecipe(kind);
   return (
     <div className="property-section">
       <h4>
@@ -24,12 +32,18 @@ export function TransitionControls({ clip, fps, disabled, edit }: Props) {
         onChange={(e) => commit(e.target.value)}
       >
         <option value="none">None</option>
+        {missing && (
+          <option value={kind} disabled>
+            Unavailable transition
+          </option>
+        )}
         {transitionPresets.map((preset) => (
           <option key={preset.kind} value={preset.kind} disabled={unavailableOriginal(preset.kind)}>
             {preset.name}
           </option>
         ))}
       </select>
+      {missing && <p className="field-note">{missingContentNotice}</p>}
       {clip.transition && (
         <TransitionDuration
           frames={frames}
@@ -63,19 +77,15 @@ function TransitionDuration({
   return (
     <label className="numeric-field">
       <span>Duration (frames)</span>
-      <input
+      <NumberField
         aria-label="Transition duration"
-        type="number"
-        min="1"
+        min={1}
         max={max}
-        step="1"
+        step={1}
         value={frames}
         disabled={disabled}
-        onChange={(e) => onChange(+e.target.value)}
+        onValue={(n) => onChange(Math.round(n))}
         onBlur={onCommit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-        }}
       />
     </label>
   );

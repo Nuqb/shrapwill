@@ -1,16 +1,27 @@
 import type { LibraryDrag, LibraryItem, DropTarget } from './types';
 
 export function targetAt(item: LibraryItem, x: number, y: number): DropTarget | null {
-  const lane = document.elementFromPoint(x, y)?.closest<HTMLElement>('.track-lane');
+  const hit = document.elementFromPoint(x, y);
+  const lane = hit?.closest<HTMLElement>('.track-lane');
   const row = lane?.closest<HTMLElement>('.track-row');
   const ppf = Number(lane?.dataset.ppf);
-  if (!lane || !row || row.dataset.locked === 'true' || !ppf) return null;
+  if (!lane || !row || !ppf) return null;
+  const frame = Math.max(0, Math.round((x - lane.getBoundingClientRect().left) / ppf));
+  // A template always lands on tracks of its own, whichever lane the pointer is over.
+  if (item.type === 'template') return { trackId: '', frame, ppf, newTrack: true };
+  if (row.dataset.locked === 'true') return null;
+  if (row.dataset.kind === 'text')
+    return item.type === 'title' ? { trackId: row.dataset.track!, frame, ppf } : null;
   const audio = row.dataset.kind === 'audio' && (item.kind === 'audio' || item.hasAudio);
   if (!audio && !(row.dataset.kind === 'video' && item.kind === 'video')) return null;
+  const clip = item.type === 'effect' ? hit?.closest<HTMLElement>('.timeline-clip') : null;
+  if (clip?.classList.contains('effect-clip')) return null;
+  if (item.type === 'effect' && !clip && !item.id) return null;
   return {
     trackId: row.dataset.track!,
-    frame: Math.max(0, Math.round((x - lane.getBoundingClientRect().left) / ppf)),
+    frame,
     ppf,
+    ...(clip && { clipId: clip.dataset.clipId }),
   };
 }
 
@@ -20,13 +31,20 @@ interface SessionOptions {
   update: (drag: LibraryDrag | null) => void;
   drop: (target: DropTarget) => void;
   moved: () => void;
+  /** Adjusts a raw drop position, e.g. to snap it to the playhead. */
+  resolve: (target: DropTarget) => DropTarget;
 }
 
-export function startPointerSession({ event, item, update, drop, moved }: SessionOptions) {
+export function startPointerSession(options: SessionOptions) {
+  const { event, item, update, drop, moved, resolve } = options;
+  const targetFor = (x: number, y: number) => {
+    const target = targetAt(item, x, y);
+    return target && resolve(target);
+  };
   const { clientX: originX, clientY: originY, pointerId } = event;
   const host = event.currentTarget;
   const lifetime = new AbortController();
-  const options = { signal: lifetime.signal };
+  const listen = { signal: lifetime.signal };
   let dragging = false;
   function move(e: PointerEvent) {
     if (e.pointerId !== pointerId) return;
@@ -35,7 +53,7 @@ export function startPointerSession({ event, item, update, drop, moved }: Sessio
     dragging = true;
     moved();
     e.preventDefault();
-    update({ item, x: e.clientX, y: e.clientY, target: targetAt(item, e.clientX, e.clientY) });
+    update({ item, x: e.clientX, y: e.clientY, target: targetFor(e.clientX, e.clientY) });
   }
   function cleanup() {
     if (host.hasPointerCapture(pointerId)) host.releasePointerCapture(pointerId);
@@ -44,7 +62,7 @@ export function startPointerSession({ event, item, update, drop, moved }: Sessio
   }
   function up(e: PointerEvent) {
     if (e.pointerId !== pointerId) return;
-    const target = dragging ? targetAt(item, e.clientX, e.clientY) : null;
+    const target = dragging ? targetFor(e.clientX, e.clientY) : null;
     cleanup();
     if (target) drop(target);
   }
@@ -54,10 +72,10 @@ export function startPointerSession({ event, item, update, drop, moved }: Sessio
     e.stopImmediatePropagation();
     cleanup();
   }
-  window.addEventListener('pointermove', move, { ...options, passive: false });
-  window.addEventListener('pointerup', up, options);
-  window.addEventListener('pointercancel', cleanup, options);
-  window.addEventListener('blur', cleanup, options);
-  window.addEventListener('keydown', key, { ...options, capture: true });
+  window.addEventListener('pointermove', move, { ...listen, passive: false });
+  window.addEventListener('pointerup', up, listen);
+  window.addEventListener('pointercancel', cleanup, listen);
+  window.addEventListener('blur', cleanup, listen);
+  window.addEventListener('keydown', key, { ...listen, capture: true });
   return cleanup;
 }

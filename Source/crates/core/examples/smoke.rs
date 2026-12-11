@@ -181,6 +181,7 @@ fn main() -> Result<(), String> {
         height: 360,
         quality: "draft".into(),
         encoder: "software".into(),
+        ..Default::default()
     };
     let dest = out.join("Validation.mp4");
     render::export(&ff, &p, &settings, &dest, &cache, &cancel, &|v| {

@@ -34,6 +34,8 @@ fn demo_image(cache: &Path, index: usize) -> Result<MediaAsset, String> {
         thumbnail_path: None,
         waveform: Default::default(),
         missing: false,
+        alpha_codec: None,
+        analysis: Default::default(),
     })
 }
 

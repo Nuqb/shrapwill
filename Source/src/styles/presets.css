@@ -171,13 +171,15 @@
     animation: none;
   }
 }
-.selected-preset .preset-art {
+/* Selected and keyboard-focused cards share the hover look (see .preset-card:hover in library.css). */
+.preset-card:is(.selected-preset, :focus-visible) .preset-art {
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+}
+.preset-card:is(:hover, .selected-preset, :focus-visible) strong {
+  color: var(--accent);
 }
 .preset-card:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
+  outline: none;
 }
 .title-preset .preset-art > span {
   max-width: 90%;
@@ -391,6 +393,14 @@
   position: absolute;
   inset: 0;
 }
+.video-effect-art .hover-art {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.video-effect-art .hover-art.live {
+  opacity: 1;
+}
 .transition-port-pending {
   color: var(--muted);
   font-size: 10px;
@@ -400,4 +410,15 @@
 .transition-preset:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+.pack-cover-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.audio-library .library-sidebar {
+  display: none;
+}
+.audio-collection {
+  grid-template-columns: 148px minmax(0, 1fr);
 }

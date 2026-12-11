@@ -29,12 +29,16 @@ describe('keyboard shortcuts', () => {
     const b = defaultBindings();
     expect(commandFor(b, key('KeyM', { shiftKey: true }))).toBe('magnetic_timeline');
     expect(commandFor(b, key('KeyS'))).toBe('snapping');
+    expect(commandFor(b, key('KeyT'))).toBe('quick_text');
+    expect(commandFor(b, key('KeyA'))).toBe('tool_forward');
+    expect(commandFor(b, key('KeyA', { shiftKey: true }))).toBe('tool_backward');
+    expect(commandFor(b, key('KeyZ'))).toBe('tool_zoom');
     const previous = { ...b } as Partial<typeof b>;
     delete previous.magnetic_timeline;
     expect(
       readBindings({ getItem: () => JSON.stringify({ version: 1, bindings: previous }) })
         .magnetic_timeline,
-    ).toEqual(['Shift+M']);
+    ).toEqual(['P', 'Shift+M']);
   });
   it('has no conflicting defaults', () => {
     const bindings = defaultBindings();
@@ -132,5 +136,20 @@ describe('keyboard shortcuts', () => {
     const b = defaultBindings();
     b.tool_select.push('Ctrl+Alt+W');
     expect([...commands.tool_select.defaults]).toEqual(['V']);
+  });
+  it('uses DaVinci Resolve style keys for splitting, ripple delete and trimming', () => {
+    const b = defaultBindings();
+    expect(commandFor(b, key('KeyB', { ctrlKey: true }))).toBe('split');
+    expect(commandFor(b, key('Backslash', { key: '\\', ctrlKey: true }))).toBe('split');
+    expect(commandFor(b, key('Backspace'))).toBe('delete');
+    expect(commandFor(b, key('Delete'))).toBe('ripple_delete');
+    expect(commandFor(b, key('Backspace', { shiftKey: true }))).toBe('ripple_delete');
+    const bracket = (code: string, options: Partial<KeyboardEvent>) =>
+      commandFor(b, key(code, { key: code === 'BracketLeft' ? '[' : ']', ...options }));
+    expect(bracket('BracketLeft', { shiftKey: true })).toBe('trim_start');
+    expect(bracket('BracketRight', { shiftKey: true })).toBe('trim_end');
+    expect(bracket('BracketLeft', { ctrlKey: true, shiftKey: true })).toBe('ripple_trim_start');
+    expect(bracket('BracketRight', { ctrlKey: true, shiftKey: true })).toBe('ripple_trim_end');
+    expect(bracket('BracketLeft', { altKey: true })).toBe('trim_start');
   });
 });

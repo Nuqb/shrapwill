@@ -1,30 +1,42 @@
 import type { Clip, MediaAsset } from '../../types';
+import { waveformLevels, type Span } from './clipArtwork';
+
+/** Pixel width of one waveform bar, gap included. */
+const STEP = 2;
+
+/** Mirrored peak waveform for the visible part of a clip, drawn at pixel scale. */
 export function Waveform({
   asset,
   clip,
-  width,
-  rate,
+  span,
+  ppf,
+  fps,
 }: {
   asset: MediaAsset;
   clip: Clip;
-  width: number;
-  rate: number;
+  span: Span;
+  ppf: number;
+  fps: number;
 }) {
-  const data = asset.waveform;
-  if (!data.length || width < 10) return null;
-  const count = Math.min(160, Math.ceil(width / 4));
-  const sourceEnd = clip.sourceIn + clip.duration / rate;
-  const samples = Array.from({ length: count }, (_, i) => {
-    const pos = (clip.sourceIn + ((sourceEnd - clip.sourceIn) * i) / count) / asset.duration;
-    return data[Math.min(data.length - 1, Math.max(0, Math.floor(pos * data.length)))] || 0.025;
-  });
+  const levels = waveformLevels({ asset, clip, ppf, fps }, span, STEP);
+  if (!levels.length) return null;
+  const width = levels.length * STEP;
+  // Bars grow from a centre line; a floor keeps silence visible as a thin line.
+  const d = levels
+    .map((level, i) => {
+      const half = Math.max(0.5, level * 50);
+      return `M${i * STEP},${50 - half}h${STEP - 0.6}v${half * 2}h${-(STEP - 0.6)}z`;
+    })
+    .join('');
   return (
-    <svg className="waveform" viewBox={`0 0 ${count * 3} 30`} preserveAspectRatio="none">
-      <path
-        d={samples.map((v, i) => `M${i * 3 + 1},${15 - v * 14}v${Math.max(1, v * 28)}`).join(' ')}
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
+    <svg
+      className="waveform"
+      style={{ left: span.from, width }}
+      viewBox={`0 0 ${width} 100`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path d={d} fill="currentColor" />
     </svg>
   );
 }

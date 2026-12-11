@@ -17,7 +17,7 @@ const builtinCategories: Record<string, string> = {
   retro: '54712',
   credits: '55568',
 };
-// Preserve the existing designs while placing them in the matching Filmora text types.
+// Preserve the existing designs while placing them in the matching text types.
 const legacyCategories: Record<string, string> = {
   Openers: '55528',
   'Lower thirds': '55524',

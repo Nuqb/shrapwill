@@ -1,8 +1,8 @@
 # Inspector reference audit
 
-Technical provenance, November 10, 2026. The running Wondershare Filmora
+Technical provenance, November 10, 2026. The running source editor
 15.6.4.20299 installation was inspected directly, using tab selection,
-disclosure controls and vertical scrolling. The official [audio ducking guide](https://filmora.wondershare.com/guide/ducking.html) and [Mac user guide](https://filmora.wondershare.com/guide/filmora-user-guide-v14-for-mac.pdf) were also checked for fade-control semantics: Fade Position shifts the start time. No media, preset, slider or project
+disclosure controls and vertical scrolling. The official audio ducking guide and Mac user guide were also checked for fade-control semantics: Fade Position shifts the start time. No media, preset, slider or project
 content was changed. User-supplied screenshots supplemented this inspection.
 
 ## Reference observations and implemented behavior
@@ -39,7 +39,7 @@ content was changed. User-supplied screenshots supplemented this inspection.
 
 ## Capability boundaries
 
-This is not a claim of complete Filmora feature or signal-processing parity.
+This is not a claim of complete source-editor feature or signal-processing parity.
 Voice presets use local FFmpeg DSP; noise-tail reduction uses a soft gate.
 The portable motion catalog contains 11 keyframe, 29 entrance and 29 local exit
 presets. It preserves available transform values with linear interpolation;

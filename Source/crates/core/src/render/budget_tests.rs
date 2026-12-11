@@ -15,7 +15,7 @@ fn original_processing_bounds_use_source_dimensions_and_layer_count() {
         title: None,
         transition: None,
         props: Properties {
-            original_filter: "filmora_1977_e9d923cf".into(),
+            original_filter: "fx_1977_e9d923cf".into(),
             ..Default::default()
         },
     };
@@ -33,6 +33,8 @@ fn original_processing_bounds_use_source_dimensions_and_layer_count() {
         thumbnail_path: None,
         waveform: Default::default(),
         missing: false,
+        alpha_codec: None,
+        analysis: Default::default(),
     });
     project.tracks[0].clips.push(clip.clone());
     let settings = ExportSettings {
@@ -40,6 +42,7 @@ fn original_processing_bounds_use_source_dimensions_and_layer_count() {
         height: 360,
         quality: "high".into(),
         encoder: "software".into(),
+        ..Default::default()
     };
     let mut points = vec![];
     ported_export::add_boundaries(&mut points, &clip, &project, &settings);

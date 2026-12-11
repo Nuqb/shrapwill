@@ -1,8 +1,18 @@
 import { isRenderedSource } from '../../types';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import type { EditorState } from '../state/useEditorState';
 export function usePlaybackCommands(ctx: EditorState) {
   const { setFrame, setPlaying, setSource, source } = ctx;
+  const [timelineSeek, setTimelineSeek] = useState<{ frame: number }>();
+  const seekTimeline = useCallback(
+    (n: number) => {
+      const frame = Math.max(0, n);
+      setTimelineSeek({ frame });
+      setFrame(frame);
+      setSource(null);
+    },
+    [setFrame, setSource],
+  );
   const seek = useCallback((n: number) => {
     setPlaying(false);
     setFrame(Math.max(0, n));
@@ -28,5 +38,5 @@ export function usePlaybackCommands(ctx: EditorState) {
     },
     [renderedPreview],
   );
-  return { seek, playbackFrame, playbackPlaying };
+  return { seek, seekTimeline, timelineSeek, playbackFrame, playbackPlaying };
 }

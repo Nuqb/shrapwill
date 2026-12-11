@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const catalogPath = path.join(root, 'src/features/library/catalog/motion-transitions.json');
-const inventoryPath = path.join(root, 'docs/filmora-local-inventory.json');
+const inventoryPath = path.join(root, 'docs/imported-local-inventory.json');
 const inventory = JSON.parse(fs.readFileSync(inventoryPath, 'utf8'));
 const motions = JSON.parse(fs.readFileSync(catalogPath, 'utf8')).filter(
   (item) => !item.kind.startsWith('local_'),

@@ -1,19 +1,58 @@
 use super::ColorGrade;
 
 impl super::Properties {
+    pub fn vertical_scale(&self) -> f64 {
+        self.scale_y.unwrap_or(self.scale * self.video.height_scale)
+    }
+
+    pub fn transform_on_canvas(&self) -> bool {
+        self.animated() || self.anchor_x != 0. || self.anchor_y != 0.
+    }
+
+    /// True when the picture changes over time (motion presets or keyframes).
+    pub fn animated(&self) -> bool {
+        self.animation.is_some()
+            || self
+                .keyframes
+                .as_ref()
+                .is_some_and(|k| k.has_picture_keys())
+    }
     pub fn effective_picture(&self) -> Self {
         let mut p = self.clone();
         if !self.video.transform_enabled {
             p.x = 0.;
             p.y = 0.;
             p.scale = 1.;
+            p.scale_y = None;
+            p.anchor_x = 0.;
+            p.anchor_y = 0.;
+            p.corner_radius = 0.;
+            p.video.path_curve = false;
+            p.video.motion_blur_enabled = false;
             p.rotation = 0.;
             p.video.flip_horizontal = false;
             p.video.flip_vertical = false;
             p.video.height_scale = 1.;
+            if let Some(keys) = &mut p.keyframes {
+                keys.x.clear();
+                keys.y.clear();
+                keys.scale.clear();
+                keys.scale_y.clear();
+                keys.anchor_x.clear();
+                keys.anchor_y.clear();
+                keys.rotation.clear();
+                keys.corner_radius.clear();
+                keys.motion_blur.clear();
+                keys.shutter_phase.clear();
+                keys.shutter_samples.clear();
+            }
         }
         if !self.video.compositing_enabled {
             p.opacity = 1.;
+            p.blend_mode.clear();
+            if let Some(keys) = &mut p.keyframes {
+                keys.opacity.clear();
+            }
         }
         if !self.grade.enabled("LUT") {
             p.original_filter.clear();
@@ -59,5 +98,15 @@ impl super::Properties {
             p.grade.hdr_wheels = [[0.; 3]; 7];
         }
         p
+    }
+}
+
+impl super::Clip {
+    /// An effect layer applies its original effect to everything below it. It has
+    /// no media or title of its own.
+    pub fn is_effect_layer(&self) -> bool {
+        self.media_id.is_none()
+            && self.title.is_none()
+            && !(self.props.original_effect.is_empty() && self.props.original_filter.is_empty())
     }
 }

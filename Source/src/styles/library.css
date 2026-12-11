@@ -350,6 +350,30 @@
   bottom: 13px;
   left: 11px;
 }
+.pack-title .preset-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.pack-title:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.pack-title-unavailable {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 3px 6px;
+  font-size: 9px;
+  letter-spacing: 0;
+  color: var(--muted);
+  background: #131a23cc;
+}
+.preset-more {
+  display: block;
+  margin: 0 auto 20px;
+  font-size: 10px;
+}
 .transition-preset .preset-art {
   background: linear-gradient(120deg, #409cbe 0, #2c648a 50%, #182c44 50%, #405677);
 }
@@ -388,4 +412,177 @@
 }
 .filter-preset.vivid .preset-art {
   filter: saturate(1.6) contrast(1.15);
+}
+/* Stickers: transparent artwork over a subtle checkerboard. */
+.sticker-preset {
+  position: relative;
+  cursor: grab;
+  user-select: none;
+}
+.sticker-preset strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sticker-art {
+  background-color: #1f2834;
+  background-image:
+    linear-gradient(45deg, #273242 25%, transparent 25%, transparent 75%, #273242 75%),
+    linear-gradient(45deg, #273242 25%, transparent 25%, transparent 75%, #273242 75%);
+  background-position:
+    0 0,
+    6px 6px;
+  background-size: 12px 12px;
+}
+.sticker-art img,
+.sticker-art video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.sticker-art video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.sticker-art video.live {
+  opacity: 1;
+}
+.sticker-preset .add-media {
+  top: 4px;
+  bottom: auto;
+  left: auto;
+  right: 4px;
+  line-height: 0;
+}
+.sticker-preset:hover .add-media,
+.sticker-preset .add-media:focus-visible {
+  opacity: 1;
+}
+.sticker-more {
+  grid-column: 1 / -1;
+  height: 1px;
+}
+.sticker-status {
+  padding: 18px;
+}
+/* Templates: cover art with layout and length badges. */
+.template-preset {
+  position: relative;
+  cursor: grab;
+  user-select: none;
+}
+.template-preset strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.template-art {
+  background: #11161e;
+}
+.template-diagram {
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  pointer-events: none;
+}
+.template-diagram polygon {
+  fill: #232a34;
+  stroke: #56627a;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.template-diagram text {
+  fill: #c7d0dc;
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.template-badge {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #0d1218cc;
+  color: #dce7f0;
+  font-size: 8px;
+  line-height: 1.4;
+}
+.template-badge.duration {
+  left: auto;
+  right: 4px;
+}
+.template-preset .add-media {
+  top: 4px;
+  bottom: auto;
+  left: auto;
+  right: 4px;
+  line-height: 0;
+}
+.template-preset:hover .add-media,
+.template-preset .add-media:focus-visible {
+  opacity: 1;
+}
+.video-effect-preset {
+  position: relative;
+}
+.video-effect-preset .add-media {
+  top: 4px;
+  bottom: auto;
+  left: auto;
+  right: 4px;
+  line-height: 0;
+}
+.video-effect-preset:hover .add-media,
+.video-effect-preset .add-media:focus-visible {
+  opacity: 1;
+}
+.filter-preset {
+  position: relative;
+}
+.filter-preset .add-media {
+  top: 4px;
+  bottom: auto;
+  left: auto;
+  right: 4px;
+  line-height: 0;
+}
+.filter-preset:hover .add-media,
+.filter-preset .add-media:focus-visible {
+  opacity: 1;
+}
+
+/* Content library sections (music, sound effects, elements, backgrounds). */
+.bundled-library {
+  padding-bottom: 12px;
+}
+.bundled-section-title {
+  margin: 6px 11px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #a4adbe;
+}
+.bundled-section-title span {
+  margin-left: 4px;
+  color: #5f697c;
+  font-weight: 400;
+}
+.bundled-card .media-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.media-image.transparent-cover {
+  background: repeating-conic-gradient(#2a3142 0 25%, #20242f 0 50%) 0 0 / 12px 12px;
+}
+.media-image.transparent-cover img {
+  object-fit: contain;
+}
+.bundled-card.unavailable .media-image {
+  opacity: 0.55;
 }

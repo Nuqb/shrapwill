@@ -11,6 +11,16 @@ fn delete(p: &mut Project, ids: Vec<String>, ripple: bool) -> Result<(), String>
     let ripple = ripple || p.auto_ripple;
     let selected = linked_ids(p, &ids);
     ensure_unlocked(p, &selected)?;
+    remove_clips(p, &selected, ripple)
+}
+
+/// Removes exactly `selected` (no link expansion). With `ripple`, later clips on
+/// unlocked tracks move left to close the removed time.
+pub(super) fn remove_clips(
+    p: &mut Project,
+    selected: &[String],
+    ripple: bool,
+) -> Result<(), String> {
     let mut spans: Vec<(i64, i64)> = p
         .tracks
         .iter()
@@ -30,7 +40,7 @@ fn delete(p: &mut Project, ids: Vec<String>, ripple: bool) -> Result<(), String>
         merged.push((s, e))
     }
     if ripple && p.auto_ripple {
-        super::super::timeline_rules::validate_ripple_delete(p, &selected, &merged)?;
+        super::super::timeline_rules::validate_ripple_delete(p, selected, &merged)?;
     }
     for t in &mut p.tracks {
         t.clips.retain(|c| !selected.contains(&c.id));
@@ -63,10 +73,16 @@ fn detach_audio(p: &mut Project, cid: String) -> Result<(), String> {
     let c = find_mut(p, &cid)?;
     c.audio_enabled = false;
     c.link = Some(link);
-    if let Some(t) = p.tracks.iter_mut().find(|t| t.kind == "audio" && !t.locked) {
+    let (start, end) = (a.start, a.start + a.duration);
+    if let Some(t) = p
+        .tracks
+        .iter_mut()
+        .find(|t| t.kind == "audio" && !t.locked && span_is_free(t, start, end))
+    {
         t.clips.push(a)
     } else {
         p.tracks.push(Track {
+            text_default: None,
             id: id(),
             name: "Detached audio".into(),
             kind: "audio".into(),
@@ -78,4 +94,12 @@ fn detach_audio(p: &mut Project, cid: String) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+/// True when no clip on `track` covers any frame in `start..end`.
+fn span_is_free(track: &Track, start: i64, end: i64) -> bool {
+    track
+        .clips
+        .iter()
+        .all(|c| c.start + c.duration <= start || c.start >= end)
 }

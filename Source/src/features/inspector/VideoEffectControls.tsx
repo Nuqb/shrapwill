@@ -1,10 +1,16 @@
+import { EffectMotionFields } from './EffectMotionFields';
 import { legacyEffectStyles } from '../library/videoEffects';
 import { ChevronDown } from 'lucide-react';
 import { portedShader } from '../preview/ported/registry';
+import { missingContentNotice, missingEffectRecipe } from '../preview/ported/availability';
 import { useVideoEffectControls, type EffectControlProps } from './useVideoEffectControls';
+import { compareNames } from '../../displayOrder';
+import { NumberField } from '../fields/NumberField';
+
+import { PropertySlider, type PropertyForm } from './InspectorFields';
+import { KeyframeButtons, keyframedForm, type KeyframeCursor } from './keyframes';
 
 const fields = [
-  { key: 'effectStrength', label: 'Effect strength', max: 100 },
   { key: 'effectAmount', label: 'Style strength', max: 100 },
   { key: 'mosaic', label: 'Mosaic block size', max: 25 },
   { key: 'rgbSplit', label: 'RGB separation', max: 10 },
@@ -27,19 +33,15 @@ function EffectAmountField({
   return (
     <label className="numeric-field" key={key}>
       <span>{label} (%)</span>
-      <input
-        type="number"
+      <NumberField
         aria-label={label}
         min={0}
         max={max}
         step={0.1}
         value={Number(((value[key] || 0) * 100).toFixed(2))}
         disabled={disabled}
-        onChange={(e) => change(key, Math.min(max, Math.max(0, +e.target.value)) / 100)}
+        onValue={(percent) => change(key, percent / 100)}
         onBlur={() => void commit()}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-        }}
       />
     </label>
   );
@@ -67,7 +69,7 @@ function EffectStyleField({
         }}
       >
         <option value={0}>Off</option>
-        {legacyEffectStyles.map((effect) => (
+        {[...legacyEffectStyles].sort(compareNames).map((effect) => (
           <option key={effect.effectStyle} value={effect.effectStyle}>
             {effect.name}
           </option>
@@ -76,7 +78,10 @@ function EffectStyleField({
     </label>
   );
 }
-export function VideoEffectControls(props: EffectControlProps) {
+export function VideoEffectControls(
+  props: EffectControlProps & { form: PropertyForm; cursor?: KeyframeCursor },
+) {
+  const strength = props.cursor ? keyframedForm(props.form, props.cursor) : props.form;
   const controls = useVideoEffectControls(props);
   const { value, change, commit, reset } = controls;
   return (
@@ -84,10 +89,33 @@ export function VideoEffectControls(props: EffectControlProps) {
       <h4>
         <ChevronDown size={13} /> Video effects
       </h4>
-      {value.originalEffect && (
-        <p className="field-note">Original effect: {portedShader(value.originalEffect)?.name}</p>
-      )}
+      {value.originalEffect &&
+        (missingEffectRecipe(value.originalEffect) ? (
+          <p className="field-note">{missingContentNotice}</p>
+        ) : (
+          <p className="field-note">Original effect: {portedShader(value.originalEffect)?.name}</p>
+        ))}
+      <EffectMotionFields
+        form={{ ...props.form, value, onCommit: commit }}
+        element={!!(props.clip.mediaId || props.clip.title)}
+      />
       <EffectStyleField controls={controls} disabled={props.disabled} />
+      <PropertySlider
+        form={strength}
+        name="Effect strength"
+        property="effectStrength"
+        limits={[0, 100, 0.1]}
+        factor={100}
+        unit="%"
+      />
+      {props.cursor && (
+        <KeyframeButtons
+          form={strength}
+          property="effectStrength"
+          label="Effect strength"
+          cursor={props.cursor}
+        />
+      )}
       {fields
         .filter((field) => field.key !== 'effectAmount' || value.effectStyle > 0)
         .map((field) => (
@@ -114,7 +142,7 @@ export function VideoEffectControls(props: EffectControlProps) {
         </select>
       </label>
       <button className="secondary full" disabled={props.disabled} onClick={reset}>
-        Reset video effects
+        {props.clip.mediaId || props.clip.title ? 'Remove video effects' : 'Reset video effects'}
       </button>
       <p className="field-note">
         Effects combine with your color filter. Resetting one keeps the other.

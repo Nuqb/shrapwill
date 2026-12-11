@@ -12,6 +12,7 @@ internal static partial class TransitionGpu
         public int width, height;
         public float progress, duration;
         public float strength=1;
+        public bool final=true;
         public RenderFrame(int width, int height, float progress, float duration)
         {
             this.width = width;
@@ -95,7 +96,7 @@ internal static partial class TransitionGpu
                     else Target(i,size[0],size[1]);
                     glViewport(0,0,size[0],size[1]);
                     BindInputs(i,inputs);
-                    Draw(programs[i],new RenderFrame(size[0],size[1],frame.progress,frame.duration){strength=i==stages.Length-1?frame.strength:1});
+                    Draw(programs[i],new RenderFrame(size[0],size[1],frame.progress,frame.duration){final=i==stages.Length-1,strength=i==stages.Length-1?frame.strength:1});
                 }
             } finally {
                 Load<BindFramebuffer>("glBindFramebuffer")(0x8D40,(uint)output);

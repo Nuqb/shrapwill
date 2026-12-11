@@ -5,7 +5,7 @@ import type { BaseEditorState } from './useEditorState';
 export function useEditorRefs(state: BaseEditorState) {
   const { snap, selected, selectedTracks, frame, playing } = state;
   const timelineControls = useRef<TimelineControls | null>(null);
-  const dispatch = useRef<(id: ActionId) => void>(() => {});
+  const dispatch = useRef<(id: ActionId, origin?: 'agent') => void>(() => {});
   const projectId = useRef('preview');
   const revision = useRef(0);
   const ref = useRef({ snap, selected, selectedTracks, frame, playing });

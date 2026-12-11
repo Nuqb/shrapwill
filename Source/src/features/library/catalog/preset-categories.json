@@ -1,6 +1,7 @@
 {
   "filter": {
     "Basic": [
+      "Bright Lights",
       "Glow Color",
       "Fuzzy",
       "Blue Grey 02",
@@ -12,7 +13,6 @@
       "Low Key",
       "Sunny Days",
       "Vintage Style",
-      "Bright Lights",
       "Smart Color",
       "Aura Contrast",
       "Bright Contrast",
@@ -63,12 +63,13 @@
       "Lyca Storm 08",
       "Lyca Storm 09",
       "Muted Horizon",
-      "Urban Shadows"
+      "Urban Shadows",
+      "Moss"
     ],
     "Mono": [
+      "Ink Well",
       "Silver Screen",
       "Dark Whisper",
-      "Ink Well",
       "Blush Pink",
       "Dark Corner",
       "Pink Grey",
@@ -82,7 +83,9 @@
       "Bright Wash",
       "Aged Essence",
       "Hardcore Mono",
-      "Sin City"
+      "Sin City",
+      "Eclipsed Orange",
+      "Emerald Shade"
     ],
     "After Dark": [
       "Urban Shine",
@@ -121,7 +124,11 @@
       "Blood Shadow 02",
       "Blue Portal",
       "Red Rose",
-      "Witchcraft"
+      "Witchcraft",
+      "AIE Underwater Distortion",
+      "Blend Mode",
+      "Lut Process",
+      "Track Matt"
     ],
     "Vintage": [
       "1977",
@@ -153,7 +160,8 @@
       "Romantic",
       "Sun Flower",
       "Sunrise",
-      "Sun Set"
+      "Sun Set",
+      "Amber Urban"
     ],
     "Black & White": [
       "Ash",
@@ -208,7 +216,7 @@
       "Vivid Color Style"
     ],
     "Texture": ["Screen", "Textile", "Window Shades", "Woven"],
-    "Light": ["Shine B", "Vignette White"],
+    "Light": ["Shine B", "Vignette White", "Light Rays", "AI Caption Glow", "Glow"],
     "Lomography": ["Vivid"],
     "Cinematic": [
       "007 Series",
@@ -284,7 +292,10 @@
       "Vintage Decay",
       "Virus Night",
       "Warning Lights",
-      "Witching Glow"
+      "Witching Glow",
+      "Emerald Haunt",
+      "Movie 16",
+      "Retro Mustard"
     ],
     "Stylization": [
       "Cartoon Filter 01",
@@ -293,7 +304,7 @@
       "Film - Photograph",
       "Old -Photograph"
     ],
-    "Distortion": ["Fisheye Lens 02"],
+    "Distortion": ["Fisheye Lens 02", "Pastel Distortion"],
     "Starburst": ["Glitter 1"],
     "Mockup": [
       "Ipad",
@@ -326,7 +337,10 @@
       "JCS Skin",
       "Nature Skin",
       "Tender",
-      "Vigor"
+      "Vigor",
+      "Sunset Railway",
+      "Soft Matte 01",
+      "Spring Whispers"
     ],
     "Halloween": [
       "Amber Corridor",
@@ -352,7 +366,8 @@
       "Late Autumn",
       "Light Autumn",
       "Maple Shade",
-      "Warm Tone"
+      "Warm Tone",
+      "Forest Amber"
     ],
     "Lifestyle": [
       "Antique Glory",
@@ -377,6 +392,7 @@
       "Victory Parade"
     ],
     "Summer": [
+      "Summer Filter 06",
       "Aqua Sunlit",
       "Azure Shine 08",
       "A Warm Summer 02",
@@ -402,7 +418,8 @@
       "Tropical Blue",
       "Vintage Film Tone",
       "Warm Nostalgic",
-      "White Sand Breeze"
+      "White Sand Breeze",
+      "Summer Sea 02"
     ],
     "Winter": [
       "Arctic Teal",
@@ -509,7 +526,20 @@
       "Refreshing Fruits 01",
       "Refreshing Fruits 02",
       "Refreshing Fruits 03"
-    ]
+    ],
+    "Split Screen": [
+      "Action Frame 1",
+      "Action Frame 2",
+      "Action Frame 3",
+      "Action Frame 4",
+      "Action Frame 5",
+      "Action Frame 6"
+    ],
+    "Blur": ["Basic Blur", "AIE Bokeh Blur"],
+    "Retouch": ["Skin Refine"],
+    "Flicker": ["Colorful Flash Morph", "Rhythmic Light Beams"],
+    "Shake": ["Focus Zoom Camera"],
+    "Zoom": ["Overlapping Parallax 1", "S-shape Camera Motion"]
   },
   "effect": {
     "VFX Text": ["Color Glitch", "Random Block"],
@@ -524,7 +554,14 @@
       "Ribbon",
       "Sun Shine",
       "Camera Lens Flare 2",
-      "Shadow Overlay 3"
+      "Shadow Overlay 3",
+      "Highlight Mask 02",
+      "Chromatic Distortion",
+      "Color Glow Feature",
+      "Halation",
+      "Highlight Glow",
+      "Shine Flare 1",
+      "Tyndall Effect 02"
     ],
     "Flicker": [
       "Neon Swing",
@@ -545,7 +582,33 @@
       "Magic Swing",
       "Negative Blue",
       "Negative Colorful",
-      "Negative Dark"
+      "Negative Dark",
+      "Hallucination 2",
+      "Camera Closeup",
+      "Camera Move in",
+      "Colorful Glitter",
+      "Color Flicker",
+      "Cross Flash 1",
+      "Explosion-flash",
+      "Flash Drop",
+      "Flash Sharpening",
+      "Freeze Flash",
+      "High Frequency Color Flash",
+      "Horizontal Slide Cut",
+      "Neon Flash Burst",
+      "Pulse Jitter",
+      "Pulse Shake 01",
+      "Pulse Shake 02",
+      "Pulse Shake 04",
+      "Ray Burst Flash",
+      "Rotational Jitter",
+      "Shake Glow",
+      "Shake the Camera",
+      "Single Capture",
+      "Slash Shock",
+      "Soul Jitter",
+      "Trail Light",
+      "Wave Flip"
     ],
     "Stylize": [
       "Allpurpose Edge",
@@ -604,7 +667,10 @@
       "Wave Glitch 01",
       "Glitch Screen Rolling",
       "Scale",
-      "Ascii Art"
+      "Ascii Art",
+      "Shape Mask Effect 05",
+      "Shape Mask Effect 11",
+      "Shape Mask Effect 12"
     ],
     "Glitch": [
       "Allpurpose Glitch",
@@ -642,10 +708,29 @@
       "Glitch Stripe 1",
       "Glitch Dispersion",
       "Weak Signal 1",
-      "Weak Signal 2"
+      "Weak Signal 2",
+      "Glitch Effect 9",
+      "AIE CCTV Distortion",
+      "Distort Glitch",
+      "Flicker Glitch",
+      "Glitch Exit",
+      "Noise Edge",
+      "Pixel Stack",
+      "Underground Prism",
+      "Vibrate Luma"
     ],
     "Texture": ["Allpurpose Noise", "BW Noise", "Film Grain"],
-    "Motion": ["Allpurpose Position", "Chaos 1", "Chaos 2", "Sideways 2"],
+    "Motion": [
+      "Allpurpose Position",
+      "Chaos 1",
+      "Chaos 2",
+      "Sideways 2",
+      "AIE Handheld Camera Movement 3",
+      "Freeze Zoom out",
+      "Sequence Zooming Exposure",
+      "Simple Sliding",
+      "Twist Zoom"
+    ],
     "Blur": [
       "Blur In",
       "Bokeh Blur",
@@ -664,7 +749,21 @@
       "Longitudinal Blur",
       "Pixel Dots",
       "Pixel Square",
-      "Grainy Blur"
+      "Grainy Blur",
+      "Astigmatism Blur",
+      "Bilateral Blur",
+      "Circle Blur In",
+      "Curve Blur",
+      "Diamond Blur In",
+      "Edge Blur",
+      "Grainy Blur In",
+      "Halo Blur",
+      "Heart Blur In",
+      "Hexagon Blur",
+      "Quiver Blur",
+      "RGB Blur In",
+      "Tilt Shift Blur",
+      "Water Blur"
     ],
     "Shake": [
       "Chaos 02",
@@ -700,9 +799,44 @@
       "Windshield Wiper",
       "Zoom Bounce",
       "Zoom Shake",
-      "Flash Black"
+      "Flash Black",
+      "Camera Shake",
+      "Crash Into",
+      "Cross Vibration",
+      "Draw a Heart",
+      "Filming Shake",
+      "Flash Shadow",
+      "Freeze Shocked",
+      "Freeze Shake",
+      "Gunshot Shake",
+      "RGB Shake",
+      "RGB Shadow",
+      "Ripple Shake 01",
+      "Ripple Shake 02",
+      "Shockwave 3",
+      "Silky Camera Movement",
+      "Slight Jitter",
+      "Spin in Circles",
+      "Spin Rebound",
+      "Stretch Vibrate",
+      "Vibration Flash"
     ],
-    "Creative": ["Scanline Shift"],
+    "Creative": [
+      "Scanline Shift",
+      "Artistic Stretch Symmetric",
+      "Crystal Ball 1",
+      "Crystal Ball 2",
+      "Depth Scan Line",
+      "Fivefold Clones",
+      "Page Turn In",
+      "Resolution Adaptation",
+      "Screen Gallery",
+      "Shine Flare 2",
+      "Shock Flicker",
+      "Triple Reveal",
+      "Tunnel Effect 1",
+      "Tunnel Effect 2"
+    ],
     "Distortion": [
       "Chromatic Aberration",
       "Flip",
@@ -721,7 +855,15 @@
       "Distorting Mirror 04",
       "Edge Warp",
       "Water Wave",
-      "Whirl Pro"
+      "Whirl Pro",
+      "Color Solution",
+      "Electronic Failure",
+      "Film Wave",
+      "Kaleidoscope 2",
+      "Kaleidoscope 3",
+      "Noise Mapping",
+      "Scream Sound Wave",
+      "Water Refection"
     ],
     "Zoom": [
       "Fast Zoom",
@@ -734,7 +876,17 @@
       "Parallax Smooth Zoom Right",
       "Sequence Zooming",
       "Slow Zoom",
-      "Zoom Lens"
+      "Zoom Lens",
+      "Exposure Zoom",
+      "Flood Drawing",
+      "Local Camera Motion",
+      "Overlapping Parallax 2",
+      "Overlapping Parallax 4",
+      "Rotary Zoom",
+      "Sequence Zooming B&W",
+      "Slider Zoom",
+      "Throb Flash",
+      "Wobble Camera Motion"
     ],
     "Basic": [
       "Luma Sharp",
@@ -747,9 +899,24 @@
       "Flashlight",
       "Screen Cracked",
       "Screen Crack 02",
-      "Smart Vignette"
+      "Smart Vignette",
+      "3D Motion Forward",
+      "3D Motion Up",
+      "3D Motion Fly Left",
+      "3D Motion Left",
+      "3D Motion Right"
     ],
-    "In": ["Motion Exposure Jitter", "Motion Fast Zoom", "Motion Flash Screen", "Clear Blur"],
+    "In": [
+      "Motion Exposure Jitter",
+      "Motion Fast Zoom",
+      "Motion Flash Screen",
+      "Clear Blur",
+      "Color Warp",
+      "Exposure Jitter",
+      "Flash Screen",
+      "Mosaic Cut",
+      "Open Heart"
+    ],
     "Text": [
       "Oblique Text",
       "Sandstorm Text",
@@ -760,7 +927,13 @@
       "AI Caption Horizontal Bounce 01",
       "AI Caption Horizontal Bounce 02",
       "AI Caption Pop",
-      "AI Caption Tilt"
+      "AI Caption Tilt",
+      "Effect Text Copy Adaptation",
+      "Effect Text Copy",
+      "Text Glow",
+      "Text Neon Eclusion",
+      "Text Neon Glitch",
+      "AI Caption Glow 02"
     ],
     "Particles": [
       "Particle Grow",
@@ -795,7 +968,7 @@
     ],
     "Portrait": ["Beautify Img", "Look Younger"],
     "Lens": ["Facet Eye Vision", "Fisheye", "Kaleidoscope"],
-    "Framing": ["Jigsaw A", "Jigsaw C", "Jigsaw E", "Jigsaw F", "Video Wall"],
+    "Framing": ["Jigsaw A", "Jigsaw C", "Jigsaw E", "Jigsaw F", "Video Wall", "Border Line 01"],
     "Retro": [
       "Old video",
       "VCR distortion",
@@ -804,7 +977,11 @@
       "B&W Chromatic Aberration",
       "Glitch Effect 22",
       "Noise Map",
-      "Retro DV"
+      "Retro DV",
+      "Old TV Border",
+      "Glitch Effect 21",
+      "Noise 02",
+      "Retro Futurism"
     ],
     "Black & White": ["Shadow"],
     "Detail": ["Sharp", "Smart De Noise"],
@@ -820,7 +997,11 @@
       "Oblique Open",
       "Horizontal Open",
       "Spot Open",
-      "Vertical Open"
+      "Vertical Open",
+      "RGB Drop in",
+      "Black Hole In",
+      "Diamond Blur",
+      "Flash Drop in"
     ],
     "thums_preview_check": ["All-Purpose Color Fill", "Cyberpunk Effect 01", "Fisheye Lens 01"],
     "Timer": [
@@ -832,14 +1013,21 @@
       "Number Slider 03",
       "Number Slider 04",
       "Percentage Slider",
-      "Stopwatch Time 01"
+      "Stopwatch Time 01",
+      "Circle Countdown Timer 10",
+      "Color Progress Bar 01",
+      "Color Progress Bar 02",
+      "Stopwatch Time 03"
     ],
     "Stylization": [
       "Bark Silkscreen",
       "Cartoon Filter 05",
       "Dot Silkscreen",
       "Ink Silkscreen",
-      "Wavy Silkscreen"
+      "Wavy Silkscreen",
+      "B&W Comic",
+      "Color Comic",
+      "Pencil Drawing"
     ],
     "AI Infographic": [
       "Bar Chart 02",
@@ -851,7 +1039,11 @@
       "Pie Chart 04",
       "Rectangle Countdown Timer 07",
       "Square Magnifier",
-      "Stopwatch Time 02"
+      "Stopwatch Time 02",
+      "Color Progress Bar 05",
+      "Color Progress Bar 06",
+      "Smart Square Line 01",
+      "Smart Square Line 02"
     ],
     "Split Screen": [
       "Black & White Film 02",
@@ -871,7 +1063,20 @@
       "Multi-screen 5",
       "Multi-screen 6",
       "Multi-screen 7",
-      "Multi-screen 8"
+      "Multi-screen 8",
+      "3D Screens",
+      "Broken Mirror 01",
+      "Broken Mirror 02",
+      "Broken Mirror 03",
+      "Broken Mirror 04",
+      "Broken Mirror 05",
+      "Film Rolling",
+      "Fisheye Scrolling",
+      "Fuzzy Three-Screen",
+      "Irregular Splicing",
+      "Moving Concave Lens",
+      "Twist Scrolling",
+      "Vertical Scrolling"
     ],
     "AI Portrait": ["Block Filter"],
     "Closing": [
@@ -888,10 +1093,19 @@
       "Oblique Close",
       "Horizontal Close",
       "Spot Close",
-      "Vertical Close"
+      "Vertical Close",
+      "Arcane Closing",
+      "Black Hole Out",
+      "Matrices Out",
+      "Pulse Close"
     ],
     "Smart Highlight(废弃)": ["Dash Magnifier"],
-    "Object Outline": ["Dual Neon Border"],
+    "Object Outline": [
+      "Dual Neon Border",
+      "Smart Highlight",
+      "Smart Text Magnifier",
+      "Smart Text Spotlight"
+    ],
     "Energy": [
       "Fire Effect 02",
       "Fire Effect 01",
@@ -901,12 +1115,43 @@
       "Smoke Effect 02",
       "Smoke Particle 04"
     ],
-    "Slice&Shatter": ["Graphics Focus 2"],
+    "Slice&Shatter": [
+      "Graphics Focus 2",
+      "Energy Gate 5",
+      "Grid Reveal",
+      "Split Flash Cut 1",
+      "Split Flash Cut 2",
+      "Split Flash Cut 3",
+      "Split Flash Cut 4"
+    ],
     "Annual Highlights": ["Neon Outline", "LG09", "Burning Paper"],
-    "Scan": ["Psychedelic Scan", "Scan Line Negative1", "Scan Line Heatmap"],
+    "Scan": [
+      "Psychedelic Scan",
+      "Scan Line Negative1",
+      "Scan Line Heatmap",
+      "Digital Scan",
+      "Edge Glow 01",
+      "Edge Glow 02",
+      "Edge Glow 03",
+      "Edge Glow 04",
+      "Grid Sweep",
+      "Raster Grid"
+    ],
     "Super Mom": ["Ray Scanning"],
     "Hallucination": ["Ripple Background"],
-    "Exclusive": ["Rotating lens"],
+    "Exclusive": [
+      "Rotating lens",
+      "Arc Slide",
+      "Axis Shakes 2",
+      "Details display",
+      "Flicker Slice Downward",
+      "Flicker Slice Leftward",
+      "Flicker Slice Rightward",
+      "Flicker Slice Upward",
+      "Jelly Bounce",
+      "Spin Shake",
+      "Trance Blast"
+    ],
     "Newly Added": ["Scanline Effect 1", "Spotlight Ending"],
     "Anime": ["Speed Line Effect 01", "Speed Line Effect 02"],
     "Starburst": ["Twinkle Star 1", "Twinkle Star 5"],

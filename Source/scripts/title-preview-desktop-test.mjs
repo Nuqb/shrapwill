@@ -140,6 +140,6 @@ await fs.writeFile(
   ),
 );
 console.log(
-  'PASS: Filmora category order, nesting, filtering, title preview, transport, isolation, insertion, and layouts',
+  'PASS: category order, nesting, filtering, title preview, transport, isolation, insertion, and layouts',
 );
 await browser.close();

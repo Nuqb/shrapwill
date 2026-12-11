@@ -22,10 +22,9 @@ internal static partial class TransitionGpu
             raw=new byte[group.width*group.height*4];
             flipped=new byte[raw.Length];
         }
-        public void Update(float progress)
+        /// Shows original frame `wanted` (0 .. frameCount-1).
+        public void Update(int wanted)
         {
-            int wanted=Math.Min(group.frameCount-1,Math.Max(0,(int)Math.Floor(progress*group.frameCount)));
-            if(group.timing=="integer-fps")wanted=Math.Min(group.frameCount-1,Math.Max(0,(int)Math.Floor(progress*activeDuration*Math.Floor(group.frameCount/activeDuration)+.0001)));
             if(wanted==frame) return;
             if(decoder==null || wanted<frame) {
                 Dispose();

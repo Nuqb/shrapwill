@@ -31,6 +31,16 @@
 .tool-group > button.toggled {
   color: var(--accent);
 }
+.timeline-mode-icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  background-color: #c3cad0;
+  mask: center / contain no-repeat;
+}
+button[aria-pressed='true'] .timeline-mode-icon {
+  background-color: #55e5c5;
+}
 .track-add {
   position: relative;
 }
@@ -46,13 +56,41 @@
   text-align: left;
   font-size: 10px;
 }
-.timeline-caption {
-  font-size: 10px;
-  margin: auto;
-  color: #a4afc3;
+.timeline-tools-spacer {
+  flex: 1;
+}
+.timeline-tool-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 5px;
+  min-width: 210px;
+  background: #191e24;
+  color: #e0e7ef;
+  border: 1px solid #39404a;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px #0007;
+}
+.timeline-tool-menu button {
   display: flex;
-  gap: 8px;
   align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+}
+.timeline-tool-menu button[aria-pressed] > span:first-child {
+  width: 12px;
+}
+.timeline-tool-menu .shortcut-hint {
+  margin-left: auto;
+}
+.track-lane[data-tool='zoom'],
+.track-lane[data-tool='zoom'] .timeline-clip {
+  cursor: zoom-in;
+}
+.track-lane:is([data-tool='forward'], [data-tool='backward']) .timeline-clip {
+  cursor: pointer;
 }
 .pill {
   font-size: 8px;
@@ -82,6 +120,10 @@
   overscroll-behavior: contain;
   background: repeating-linear-gradient(0deg, #191c24 0, #191c24 75px, #1e232e 75px, #1e232e 76px);
 }
+/* The horizontal scrollbar spans only the lanes, not the track header column (142px = head). */
+.timeline-scroll::-webkit-scrollbar-track:horizontal {
+  margin-left: 142px;
+}
 .timeline-content {
   position: relative;
   overflow: clip;
@@ -94,6 +136,9 @@
   z-index: 9;
   cursor: col-resize;
   border-bottom: 1px solid #2c3341;
+}
+.ruler:focus {
+  outline: none;
 }
 .ruler-corner {
   width: 142px;
@@ -199,7 +244,10 @@
 }
 .track-lane {
   position: relative;
-  min-height: 75px;
+  min-height: 0;
+  /* Contain clip-internal layers (keyframe diamonds, effect ranges, trim
+     handles) so they never paint over the sticky track header when scrolled. */
+  isolation: isolate;
 }
 .track-row.audio .track-head {
   background: #202831;
@@ -209,8 +257,8 @@
 }
 .timeline-clip {
   position: absolute;
-  top: 7px;
-  height: 62px;
+  top: 2px;
+  height: calc(100% - 4px);
   border-radius: 4px;
   border: 1px solid #6383d1;
   background: #405a97;
@@ -256,25 +304,34 @@
   overflow: hidden;
 }
 .clip-thumbnails {
-  height: 27px;
+  /* Height is set inline from the track height (see ClipFilmstrip). */
   background-size: auto 100%;
   background-repeat: repeat-x;
   opacity: 0.65;
 }
+.clip-thumbnails.filmstrip {
+  position: relative;
+  opacity: 0.9;
+}
+.clip-thumbnails.filmstrip > span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background-repeat: no-repeat;
+  box-shadow: inset -1px 0 #0b122455;
+}
 .waveform {
-  height: 20px;
-  width: 100%;
+  height: 15px;
   position: absolute;
   bottom: 0;
-  left: 0;
-  color: #a1c7ed;
-  opacity: 0.7;
+  color: #b5d3f2;
+  opacity: 0.85;
 }
 .audio-clip .waveform {
-  height: 37px;
-  bottom: 3px;
+  height: 48px;
+  bottom: 2px;
   color: #b8e9d6;
-  opacity: 0.8;
+  opacity: 0.9;
 }
 .title-preview-text {
   font-size: 14px;
@@ -300,6 +357,24 @@
 }
 .trim-handle.right {
   right: 0;
+}
+/* Trim cursors: a bracket facing into the clip with arrows both ways. They
+   stay applied for the whole trim drag, after the pointer leaves the handle. */
+.trim-handle.left,
+body[data-trimming='left'],
+body[data-trimming='left'] * {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4V20M12 4H16M12 20H16M9 12H2M4.5 9.5L2 12L4.5 14.5M15 12H22M19.5 9.5L22 12L19.5 14.5' stroke='%230b0f17' stroke-width='3.6'/%3E%3Cpath d='M12 4V20M12 4H16M12 20H16M9 12H2M4.5 9.5L2 12L4.5 14.5M15 12H22M19.5 9.5L22 12L19.5 14.5' stroke='%23fff' stroke-width='1.6'/%3E%3C/g%3E%3C/svg%3E")
+      12 12,
+    ew-resize !important;
+}
+.trim-handle.right,
+body[data-trimming='right'],
+body[data-trimming='right'] * {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cg transform='matrix(-1 0 0 1 24 0)' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4V20M12 4H16M12 20H16M9 12H2M4.5 9.5L2 12L4.5 14.5M15 12H22M19.5 9.5L22 12L19.5 14.5' stroke='%230b0f17' stroke-width='3.6'/%3E%3Cpath d='M12 4V20M12 4H16M12 20H16M9 12H2M4.5 9.5L2 12L4.5 14.5M15 12H22M19.5 9.5L22 12L19.5 14.5' stroke='%23fff' stroke-width='1.6'/%3E%3C/g%3E%3C/svg%3E")
+      12 12,
+    ew-resize !important;
 }
 .trim-handle:hover {
   background: var(--accent);
@@ -328,37 +403,19 @@
 .playhead {
   position: absolute;
   top: 0;
-  width: 1px;
-  background: #fa666f;
-  pointer-events: auto;
-  cursor: ew-resize;
+  width: 2px;
+  margin-left: -1px;
+  background: #ff6161;
+  pointer-events: none;
   z-index: 8;
 }
-.playhead::before {
-  content: '';
+/* Shown while a dragged clip edge is snapped to another clip's edge, on any track. */
+.snap-guide {
   position: absolute;
-  inset: 0 -5px;
-}
-.playhead:after {
-  content: '';
-  position: absolute;
-  top: 29px;
-  bottom: 0;
-  left: -3px;
-  width: 7px;
-  opacity: 0;
+  width: 0;
+  border-left: 1px dashed #ffd24a;
   pointer-events: none;
-}
-.playhead-handle {
-  position: absolute;
-  top: 0;
-  left: -6px;
-  width: 13px;
-  height: 20px;
-  background: #fa666f;
-  clip-path: polygon(0 0, 100% 0, 100% 66%, 50% 100%, 0 66%);
-  pointer-events: auto;
-  cursor: col-resize;
+  z-index: 7;
 }
 .timeline-footer {
   height: 25px;
@@ -393,23 +450,186 @@
   flex-shrink: 0;
 }
 .ruler .playhead-handle {
-  top: 3px;
+  position: absolute;
+  top: 0;
   width: 18px;
-  height: 24px;
+  height: 30px;
   padding: 0;
-  border: 0;
-  border-radius: 3px 3px 0 0;
+  /* The line starts under the arrow's tip, so it never runs through the arrow. */
+  background: linear-gradient(#ff6161, #ff6161) center bottom / 2px 18px no-repeat;
+  cursor: col-resize;
   transform: translateX(-50%);
   z-index: 11;
-  filter: drop-shadow(0 1px 2px #0009);
   touch-action: none;
 }
-.ruler .playhead-handle:hover,
-.ruler .playhead-handle:focus-visible {
+.ruler .playhead-handle::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  background: #ff6161;
+  border-radius: 2px 2px 0 0;
+  clip-path: polygon(0 0, 100% 0, 100% 52%, 50% 100%, 0 52%);
+}
+.ruler .playhead-handle:hover::before,
+.ruler .playhead-handle:focus-visible::before {
   background: #ff9298;
-  outline: 2px solid #ffd1d4;
-  outline-offset: 2px;
+}
+.ruler .playhead-handle:focus {
+  outline: none;
+}
+.export-range-start {
+  position: absolute;
+  bottom: 0;
+  z-index: 3;
+  padding: 0 4px;
+  border-left: 2px solid currentColor;
+  background: var(--panel);
+  color: var(--accent);
+  pointer-events: none;
 }
 .ruler-corner {
   z-index: 10;
+}
+.keyframe-markers {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  /* Above the trim handles (5) so a diamond on a clip edge takes the click;
+     the rest of the edge still trims. Below the playhead (8). */
+  z-index: 6;
+  pointer-events: none;
+}
+/* Keep a usable pointer target around the smaller glyph at low zoom. */
+.keyframe-markers span {
+  position: absolute;
+  bottom: 0;
+  width: var(--keyframe-size);
+  height: var(--keyframe-size);
+  translate: -50% 0;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+}
+.keyframe-markers span::after,
+.keyframe-point::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((var(--keyframe-size) - 12px) / 2));
+}
+.keyframe-markers span::before {
+  content: '';
+  position: absolute;
+  inset: 14.65%;
+  rotate: 45deg;
+  background: var(--marker-color, #f4c25b);
+  border: 1px solid #141821;
+  border-radius: 1px;
+  box-shadow: 0 0 2px #000a;
+}
+.keyframe-markers.audio span {
+  translate: -50% 50%;
+}
+.keyframe-markers.audio span::before {
+  inset: 8%;
+  rotate: none;
+  border-radius: 50%;
+}
+.keyframe-markers span:is(:hover, .dragging)::before {
+  scale: 1.15;
+}
+.keyframe-markers span:is(.current, .dragging)::before {
+  background: white;
+  box-shadow: 0 0 0 1px var(--marker-color, var(--accent));
+}
+.keyframe-markers span.dragging {
+  cursor: ew-resize;
+}
+.track-row.locked .keyframe-markers span {
+  cursor: default;
+}
+.timeline-clip.effect-clip {
+  background: linear-gradient(180deg, #5a3d86, #48306d);
+  border-color: #8d6bc4;
+}
+
+.track-resize {
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.track-resize:hover,
+.track-resize:focus-visible {
+  background: var(--accent);
+}
+.track-row[data-compact='true'] .track-head {
+  padding: 2px 5px;
+  flex-direction: row;
+  align-items: center;
+}
+.track-row[data-compact='true'] .track-buttons {
+  gap: 1px;
+  margin-left: 2px;
+}
+.timeline-mode-svg {
+  color: #c3cad0;
+}
+button[aria-pressed='true'] .timeline-mode-svg {
+  color: #55e5c5;
+}
+
+.clip-effect-range {
+  position: absolute;
+  top: 19px;
+  height: 13px;
+  min-width: 2px;
+  z-index: 6;
+  background: #593b77;
+  color: #f6eaff;
+  font-size: 10px;
+  line-height: 13px;
+  pointer-events: none;
+}
+.clip-effect-range button.effect-name {
+  position: static;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  padding: 0 7px;
+  font: inherit;
+  line-height: inherit;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.clip-effect-range button {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  max-width: 50%;
+  min-width: 1px;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #d4b1eb;
+  cursor: ew-resize;
+  touch-action: none;
+  pointer-events: auto;
+}
+.clip-effect-range .start {
+  left: 0;
+}
+.clip-effect-range .end {
+  right: 0;
 }

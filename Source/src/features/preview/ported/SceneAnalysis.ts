@@ -6,6 +6,20 @@ import {
 import type { OriginalProgram } from './registry';
 
 export type AnalysisBackend = (frame: AnalysisFrame) => Promise<AnalysisResult>;
+
+const personModes = ['incoming-person', 'outgoing-person', 'source-person'];
+/** Recipes that read a person mask of their incoming, outgoing or single source scene. */
+export const personAnalysis = (source: OriginalProgram) =>
+  personModes.includes(source.analysis ?? '');
+
+function flipRows(frame: { width: number; height: number; pixels: number[] }) {
+  const row = frame.width * 4;
+  for (let top = 0, bottom = frame.height - 1; top < bottom; top++, bottom--) {
+    const upper = frame.pixels.slice(top * row, top * row + row);
+    frame.pixels.copyWithin(top * row, bottom * row, bottom * row + row);
+    frame.pixels.splice(bottom * row, row, ...upper);
+  }
+}
 export class SceneAnalysis {
   private results = new Map<string, AnalysisResult>();
   private pending = false;
@@ -106,14 +120,18 @@ export class SceneAnalysis {
       gl.bindTexture(gl.TEXTURE_2D, bound);
     }
   }
+  /**
+   * Analyses the scene the recipe names. Clip sources (single-input recipes) are stored
+   * top-down; the models take bottom-up rows like transition scenes.
+   */
   prepare(source: OriginalProgram, scenes: WebGLTexture[], phase: number, size: number[]) {
     if (!source.analysis) return true;
     if (this.error) throw Error(this.error);
-    const mode = source.analysis === 'incoming-person' ? 'person' : 'face';
-    const frame = {
-      mode,
-      ...this.pixels(scenes[mode === 'person' || phase > 0.5 ? 1 : 0], size[0], size[1]),
-    } satisfies AnalysisFrame;
+    const mode = personAnalysis(source) ? 'person' : 'face';
+    const scene = source.analysis === 'incoming-person' || (mode === 'face' && phase > 0.5) ? 1 : 0;
+    const pixels = this.pixels(scenes[scene], size[0], size[1]);
+    if (source.sceneInputs === 1) flipRows(pixels);
+    const frame = { mode, ...pixels } satisfies AnalysisFrame;
     let hash = 2166136261;
     for (const byte of frame.pixels) hash = Math.imul(hash ^ byte, 16777619);
     const key = `${mode}/${frame.width}/${frame.height}/${hash}`;
@@ -140,9 +158,14 @@ export class SceneAnalysis {
     }
     return false;
   }
-  bind() {
-    this.gl.activeTexture(this.gl.TEXTURE4);
-    this.gl.bindTexture(this.gl.TEXTURE_2D, this.mask);
+  /** Binds the person mask in place of the recipe's person-mask texture groups. */
+  bind(source: OriginalProgram) {
+    if (!personAnalysis(source)) return;
+    for (const [index, group] of (source.textures ?? []).entries()) {
+      if (group.format !== 'person-mask') continue;
+      this.gl.activeTexture(this.gl.TEXTURE2 + (source.sceneInputs ?? 2) + index);
+      this.gl.bindTexture(this.gl.TEXTURE_2D, this.mask);
+    }
   }
   dispose() {
     this.alive = false;

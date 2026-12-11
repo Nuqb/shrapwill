@@ -6,7 +6,8 @@ export function watchMediaEvents(
   clip: RenderClip,
   notify: (id?: string) => void,
 ) {
-  for (const event of ['load', 'loadeddata', 'seeked']) el.addEventListener(event, () => notify());
+  for (const event of ['load', 'loadeddata', 'canplay', 'seeked'])
+    el.addEventListener(event, () => notify());
   if (clip.clip.mediaId)
     el.addEventListener('error', () => notify(clip.clip.mediaId!), { once: true });
 }

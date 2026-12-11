@@ -1,0 +1,535 @@
+/* Keyframe rows below the selected clip, the timeline view menu, and the Keyframes tab.
+   Each property keeps one colour (--keyframe-color) across the timeline and inspector. */
+
+/* Timeline view menu */
+.keyframe-view-menu .timeline-tool-menu hr {
+  border: 0;
+  border-top: 1px solid #2c333d;
+  margin: 4px 2px;
+}
+
+.keyframe-submenu-arrow {
+  margin-left: auto;
+}
+
+.keyframe-view-menu .timeline-tool-menu {
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+
+.timeline-tool-menu.keyframe-visibility-menu {
+  min-width: 150px;
+}
+
+/* Rows */
+.keyframe-rows {
+  border-bottom: 1px solid #2a313f;
+  background: #14181f;
+}
+.keyframe-row {
+  display: flex;
+  position: relative;
+  border-bottom: 1px solid #1d222c;
+}
+.keyframe-row:last-child {
+  border-bottom: 0;
+}
+.keyframe-row-head {
+  flex-shrink: 0;
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px 0 16px;
+  background: #1b2029;
+  border-right: 1px solid #101722;
+  font-size: 9.5px;
+  color: #aeb8c8;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.keyframe-row-head i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--keyframe-color);
+}
+.keyframe-row-head span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.keyframe-row-lane {
+  position: relative;
+}
+.keyframe-row-clip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--keyframe-color) 5%, transparent);
+  border-left: 1px solid #ffffff10;
+  border-right: 1px solid #ffffff10;
+}
+
+/* Bars */
+.keyframe-bar {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--keyframe-color) 26%, #171b22);
+  border: 1px solid color-mix(in srgb, var(--keyframe-color) 65%, transparent);
+  cursor: grab;
+  touch-action: none;
+}
+.keyframe-bar:hover {
+  background: color-mix(in srgb, var(--keyframe-color) 36%, #171b22);
+}
+.keyframe-bar.current {
+  border-color: #fff;
+  box-shadow: 0 0 0 1px var(--keyframe-color);
+}
+.keyframe-bar svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.keyframe-bar path {
+  fill: none;
+  stroke: var(--keyframe-color);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.keyframe-grip {
+  position: absolute;
+  top: 50%;
+  width: var(--keyframe-size);
+  height: var(--keyframe-size);
+  translate: 0 -50%;
+  background: var(--keyframe-color);
+  border: 1.5px solid #141821;
+  transform: rotate(45deg);
+  cursor: ew-resize;
+  /* Above every bar, including a neighbouring clip's bar that starts at the same edge. */
+  z-index: 2;
+}
+/* A slightly larger, invisible grab area so keys on a clip edge are easy to hit. */
+.keyframe-grip::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+}
+.keyframe-grip.start {
+  left: calc(var(--keyframe-size) / -2);
+}
+.keyframe-grip.end {
+  right: calc(var(--keyframe-size) / -2);
+}
+.keyframe-grip.start.inside-start {
+  left: 0;
+}
+.keyframe-grip.end.inside-end {
+  right: 0;
+}
+.keyframe-dot {
+  position: absolute;
+  top: 50%;
+  width: var(--keyframe-size);
+  height: var(--keyframe-size);
+  translate: -50% -50%;
+  background: var(--keyframe-color);
+  border: 1.5px solid #141821;
+  transform: rotate(45deg);
+}
+
+/* Value and speed graphs */
+.keyframe-graph {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.keyframe-graph path {
+  fill: none;
+  stroke: var(--keyframe-color);
+  stroke-width: 1.5;
+}
+.keyframe-graph path.fill {
+  stroke: none;
+  fill: color-mix(in srgb, var(--keyframe-color) 18%, transparent);
+}
+.keyframe-point {
+  position: absolute;
+  width: var(--keyframe-size);
+  height: var(--keyframe-size);
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #141821;
+  border: clamp(1px, calc(var(--keyframe-size) / 6), 2px) solid var(--keyframe-color);
+  cursor: move;
+  touch-action: none;
+}
+.keyframe-row.speed .keyframe-point {
+  cursor: ew-resize;
+}
+.keyframe-point:hover,
+.keyframe-point.current {
+  background: var(--keyframe-color);
+}
+.keyframe-point.current {
+  box-shadow: 0 0 0 2px #fff;
+}
+.track-row.locked + .keyframe-rows :is(.keyframe-bar, .keyframe-grip, .keyframe-point) {
+  cursor: default;
+}
+
+/* Inspector: curve chip next to keyed properties */
+.curve-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  padding: 4px 10px 4px 6px;
+  background: #111619;
+  border-radius: 4px;
+  font-size: 10px;
+  color: #d4dae4;
+}
+.curve-chip:hover {
+  color: var(--accent);
+}
+.curve-chip svg {
+  width: 28px;
+  height: 18px;
+}
+.curve-chip path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+/* Keyframes tab: overview */
+.keyframe-overview {
+  padding: 12px 14px;
+}
+.keyframe-overview ul {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.keyframe-overview li button {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto 90px;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  background: #171c23;
+  border-radius: 4px;
+  font-size: 10.5px;
+  text-align: left;
+}
+.keyframe-overview li button:hover:not(:disabled) {
+  background: #1e242d;
+}
+.keyframe-overview li i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.keyframe-overview small {
+  color: var(--muted);
+  font-size: 9.5px;
+}
+.keyframe-sparkline {
+  width: 90px;
+  height: 22px;
+}
+.keyframe-sparkline path {
+  fill: none;
+  stroke-width: 1.5;
+}
+.keyframe-empty {
+  color: var(--muted);
+  font-size: 10.5px;
+  margin: 4px 0 14px;
+}
+.keyframe-auto-start {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  color: #b8c1cf;
+}
+
+/* Keyframes tab: one change */
+.keyframe-panel {
+  padding: 10px 14px 16px;
+  display: grid;
+  gap: 12px;
+}
+.keyframe-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+.keyframe-panel-head i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--keyframe-color);
+}
+.keyframe-panel-head strong {
+  font-weight: 600;
+}
+.keyframe-back,
+.keyframe-nav button {
+  padding: 3px;
+  color: #a6b1c5;
+}
+.keyframe-nav {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.segment-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+}
+.segment-field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  background: #111619;
+  border-radius: 4px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.segment-field input {
+  min-width: 0;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: right;
+}
+.segment-field em {
+  font-style: normal;
+}
+.curve-stage {
+  position: relative;
+  background: #11151b;
+  border-radius: 6px;
+  padding: 6px;
+}
+.curve-name {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  font-size: 10px;
+  color: #b8c1cf;
+}
+.curve-editor {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+}
+.curve-box {
+  fill: #ffffff05;
+  stroke: #ffffff14;
+}
+.curve-baseline {
+  stroke: #ffffff1a;
+  stroke-dasharray: 3 4;
+}
+.curve-line {
+  fill: none;
+  stroke: var(--keyframe-color);
+  stroke-width: 2.5;
+}
+.curve-arm {
+  stroke: #ffffff55;
+}
+.curve-handle {
+  fill: #fff;
+  stroke: var(--keyframe-color);
+  stroke-width: 2;
+  cursor: grab;
+}
+.curve-editor.disabled .curve-handle {
+  cursor: default;
+}
+.motion-preview {
+  position: relative;
+  height: 14px;
+  margin: 2px 8px 4px;
+  border-radius: 7px;
+  background: #ffffff08;
+}
+.motion-preview span {
+  position: absolute;
+  top: 2px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+}
+.keyframe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.keyframe-actions button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  background: #1b2129;
+  border-radius: 4px;
+  font-size: 10px;
+  color: #c6ceda;
+}
+.keyframe-actions button.danger:hover:not(:disabled) {
+  color: #ff7b7b;
+}
+.curve-gallery h4 {
+  margin: 10px 0 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.curve-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  gap: 5px;
+}
+.curve-choice {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 100%;
+  padding: 6px 3px 5px;
+  background: #171c23;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 9px;
+  color: #aeb8c8;
+}
+.curve-choice:hover:not(:disabled) {
+  background: #1e242d;
+}
+.curve-choice.current {
+  border-color: var(--keyframe-color, var(--accent));
+  color: var(--text);
+}
+.curve-choice span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.curve-choice svg {
+  width: 44px;
+  height: 32px;
+}
+.curve-thumb-box {
+  stroke: #ffffff12;
+}
+.curve-thumb-line {
+  fill: none;
+  stroke: var(--keyframe-color, var(--accent));
+  stroke-width: 1.5;
+}
+.curve-saved {
+  position: relative;
+}
+.curve-forget {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 2px;
+  color: var(--muted);
+  opacity: 0;
+}
+.curve-saved:hover .curve-forget,
+.curve-forget:focus-visible {
+  opacity: 1;
+}
+
+/* Link toggle in a change's header: linked changes move and take curves together */
+.keyframe-link {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid #2a313c;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 10px;
+}
+.keyframe-link.on {
+  border-color: var(--keyframe-color, var(--accent));
+  color: var(--text);
+}
+
+/* Keyframes tab overview: one curve for every change on the clip */
+.clip-curve {
+  margin-top: 14px;
+  display: grid;
+  gap: 6px;
+}
+.clip-curve h4 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+}
+.clip-curve p {
+  margin: 0;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+/* Add reverse: where the reversed change will go, following the pointer */
+.keyframe-reverse-ghost {
+  position: absolute;
+  top: 30px;
+  z-index: 6;
+  pointer-events: none;
+  border: 1px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-radius: 3px;
+}
+.keyframe-reverse-ghost.blocked {
+  border-color: #d06060;
+  background: color-mix(in srgb, #d06060 14%, transparent);
+}
+.keyframe-reverse-ghost span {
+  position: sticky;
+  left: 0;
+  display: inline-block;
+  margin: 4px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: #11151b;
+  color: var(--text);
+  font-size: 10px;
+  white-space: nowrap;
+}

@@ -79,10 +79,10 @@ try {
     await page.getByRole('tab', { name: 'Out', exact: true }).click();
     expect(await page.locator('.animation-preset-grid button').count()).toBeGreaterThan(20);
     await page.getByRole('tab', { name: 'Keyframe Presets', exact: true }).click();
-    await expect(page.locator('.animation-preset-grid button')).toHaveCount(12);
+    await expect(page.locator('.animation-preset-grid [role="radio"]')).toHaveCount(12);
     const guides = await page
-      .locator('.keyframe-direction-guide path')
-      .evaluateAll((els) => els.map((el) => el.getAttribute('d')));
+      .locator('.keyframe-preset-art:has(.keyframe-direction-guide)')
+      .evaluateAll((els) => els.map((el) => el.innerHTML));
     expect(new Set(guides).size).toBe(11);
     const slide = page.getByRole('radio', { name: 'Slide Left', exact: true });
     await slide.hover();

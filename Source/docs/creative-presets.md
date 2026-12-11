@@ -1,6 +1,6 @@
 # Creative collection
 
-Shrapwill includes 84 title designs, 186 filters, 137 effect entries, and 157 transition cards. These combine Shrapwill presets with 79 original Filmora transitions, 81 original filters and 121 original effects. Original ports use their actual code, LUTs and required texture assets. Unfinished original transitions are disabled; saved legacy settings remain readable. See [the transition port](filmora-code-port.md) and [the filter/effect port](filmora-filters-effects.md) for exact coverage and pending resource types.
+Shrapwill includes 84 title designs, 186 filters, 137 effect entries, and 157 transition cards. These combine Shrapwill presets with 79 original-source transitions, 81 original filters and 121 original effects. Original ports use their actual code, LUTs and required texture assets. Unfinished original transitions are disabled; saved legacy settings remain readable. See [the transition port](effect-code-port.md) and [the filter/effect port](imported-filters-effects.md) for exact coverage and pending resource types.
 
 ## Using the collection
 
@@ -44,20 +44,20 @@ New definitions live in `src/features/library/catalog/{titles,filters,effects,tr
 
 `crates/core/src/creative.rs` reads compiled-in title/reveal JSON with a one-time cache. TypeScript imports the same definitions. Project files supply identifiers and bounded numeric properties, never executable expressions or catalog paths. Core validation recognizes legacy and bundled transition identifiers. Lock rules, one-step undo, linked audio, and the project format version remain intact. The added numeric properties use neutral serialization defaults and finite/range validation.
 
-Titles remain static. Original time-driven effects and transitions animate. Subject tracking, background removal, AI effects and closed plugin hosting remain outside the implemented collection. This is not complete Filmora project or plugin-host compatibility.
+Titles remain static. Original time-driven effects and transitions animate. Subject tracking, background removal, AI effects and closed plugin hosting remain outside the implemented collection. This is not complete third-party project or plugin-host compatibility.
 
 ## Reference research
 
 Reviewed November 8, 2026. Vendor catalogs differ by version, platform, region, and subscription. References establish technique families and workflows, not exact equivalence of the Shrapwill variants.
 
-The November 8 research originally used technique names from installed CapCut and Filmora resources. Subsequent source ports now import actual locally installed Filmora shader code, LUTs and required textures. Original files retain SHA-256 identities. Personal projects and account metadata are not imported.
+The November 8 research originally used technique names from installed editor resources. Subsequent source ports now import actual locally installed shader code, LUTs and required textures. Original files retain SHA-256 identities. Personal projects and account metadata are not imported.
 
-- [Filmora title categories](https://filmora.wondershare.com/tutorial/add-customize-title.html): openers, lower thirds, subtitles, titles, and end cards.
-- [Filmora advanced text](https://filmora.wondershare.com/guide/advanced-text-edit.html): fill, outline, shadow, and background treatments.
-- [Filmora creative assets](https://filmora.wondershare.com/guide/filmora-creative-assets.html): categorized searchable collections.
-- [Filmora transitions](https://filmora.wondershare.com/tutorial/add-transition.html): preview, application, and duration.
-- [Filmora effects](https://filmora.wondershare.com/get-creative/add-effects-to-video.html): distortion, overlays, and utilities.
-- [Filmora camera shake](https://filmora.wondershare.com/get-creative/add-camera-shake-to-video.html): animated camera treatment.
+- Title categories: openers, lower thirds, subtitles, titles, and end cards.
+- Advanced text: fill, outline, shadow, and background treatments.
+- Creative assets: categorized searchable collections.
+- Transitions: preview, application, and duration.
+- Effects: distortion, overlays, and utilities.
+- Camera shake: animated camera treatment.
 - [CapCut filters](https://www.capcut.com/resource/capcut-filter): Movie, Food, Retro, and Mono families.
 - [CapCut vintage filters](https://www.capcut.com/resource/vintage-camera-filter): nostalgic analog grading.
 - [CapCut vignette](https://www.capcut.com/resource/vignette-effects): corner shading.

@@ -1,3 +1,5 @@
+import { FavoriteCard, useFavoriteFilter, FavoritesOnly } from './Favorites';
+import { useContext } from 'react';
 import { Upload, Plus, Film, Music2, Image as ImageIcon } from 'lucide-react';
 import { assetUrl } from '../../bridge';
 import { useEditor } from '../../app/EditorContext';
@@ -16,12 +18,14 @@ export function MediaThumbnail({ a }: { a: MediaAsset }) {
       ) : (
         <Film size={25} />
       )}
-      <span className="media-duration">
-        {Math.floor(a.duration / 60)}:
-        {Math.floor(a.duration % 60)
-          .toString()
-          .padStart(2, '0')}
-      </span>
+      {a.kind !== 'image' && (
+        <span className="media-duration">
+          {Math.floor(a.duration / 60)}:
+          {Math.floor(a.duration % 60)
+            .toString()
+            .padStart(2, '0')}
+        </span>
+      )}
       {a.missing && <span className="missing-badge">Relink</span>}
     </button>
   );
@@ -64,17 +68,23 @@ export function MediaCard({ a }: { a: MediaAsset }) {
   );
 }
 export function MediaGrid() {
+  const matchesFavorite = useFavoriteFilter('media');
   const { assets } = useEditor();
   return (
     <div className="media-grid">
-      {assets.map((a) => (
-        <MediaCard key={a.id} a={a} />
-      ))}
+      {assets
+        .filter((a) => matchesFavorite(a.path))
+        .map((a) => (
+          <FavoriteCard scope="media" key={a.id} id={a.path} name={a.name}>
+            <MediaCard a={a} />
+          </FavoriteCard>
+        ))}
     </div>
   );
 }
 export function LibraryEmpty() {
   const { importFiles, search, tab } = useEditor();
+  if (useContext(FavoritesOnly)) return null;
   return (
     <div className="library-empty">
       <div className="import-outline" onClick={() => void importFiles()}>

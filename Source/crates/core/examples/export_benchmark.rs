@@ -95,6 +95,7 @@ fn measure(
         height: 720,
         quality: "high".into(),
         encoder: "software".into(),
+        ..Default::default()
     };
     let started = Instant::now();
     render::export(

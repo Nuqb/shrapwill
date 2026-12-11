@@ -1,0 +1,211 @@
+.crop-dialog {
+  box-sizing: border-box;
+  width: min(920px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  color: var(--text);
+  background: #222630;
+  border: 1px solid #414958;
+  border-radius: 12px;
+  box-shadow: 0 24px 80px #000a;
+}
+.crop-dialog::backdrop {
+  background: #0009;
+}
+.crop-heading,
+.crop-modes,
+.crop-footer,
+.crop-settings,
+.crop-actions {
+  display: flex;
+  align-items: center;
+}
+.crop-heading {
+  justify-content: space-between;
+  padding: 10px 16px;
+}
+.crop-dialog h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.crop-modes {
+  gap: 16px;
+  padding-inline: 16px;
+  border-block: 1px solid #323946;
+}
+.crop-dialog button {
+  min-height: 32px;
+  padding: 5px 12px;
+}
+.crop-heading button {
+  width: 32px;
+  padding: 0;
+  color: var(--muted);
+}
+.crop-modes button {
+  min-height: 38px;
+  padding-inline: 8px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+.crop-modes button[aria-pressed='true'] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.crop-preview {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: #14171e;
+}
+.crop-footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 14px 16px;
+  border-top: 1px solid #323946;
+}
+.crop-settings,
+.crop-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.crop-settings label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.crop-settings select,
+.crop-dimensions,
+.crop-actions button,
+.crop-settings button {
+  border: 1px solid #414958;
+  border-radius: 6px;
+}
+.crop-settings select,
+.crop-dimensions {
+  min-height: 32px;
+  padding: 5px 9px;
+  background: #181d25;
+}
+.crop-dimensions {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.crop-settings button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.crop-actions {
+  margin-left: auto;
+}
+.crop-actions .crop-apply {
+  color: #171a21;
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.crop-actions .crop-apply:hover {
+  background: #ffb270;
+}
+.crop-stage {
+  position: relative;
+  overflow: hidden;
+  background: #080a0e;
+  user-select: none;
+}
+.crop-stage video[data-ready='false'] {
+  opacity: 0;
+}
+.crop-preview-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--muted);
+  pointer-events: none;
+}
+.crop-stage img,
+.crop-stage canvas,
+.crop-stage video {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.crop-box {
+  --frame-color: var(--accent);
+  position: absolute;
+  border: 1px solid var(--frame-color);
+  box-sizing: border-box;
+  cursor: move;
+  touch-action: none;
+  pointer-events: none;
+}
+.crop-box[data-frame='start'] {
+  --frame-color: #77e5ba;
+}
+.crop-box[data-frame='end'] {
+  --frame-color: #ff9585;
+}
+.crop-box[data-frame='crop'] {
+  box-shadow: 0 0 0 150vmax #080a0e90;
+}
+.crop-box[data-active='true'] {
+  z-index: 1;
+  pointer-events: auto;
+}
+.crop-box[data-active='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, #fff8 1px, transparent 1px) 0 0 / 33.333% 100%,
+    linear-gradient(to bottom, #fff8 1px, transparent 1px) 0 0 / 100% 33.333%;
+  pointer-events: none;
+}
+.crop-box span {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  color: var(--frame-color);
+  background: #14171ee8;
+  border-radius: 4px;
+  padding: 2px 5px;
+  pointer-events: none;
+}
+.crop-box i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--frame-color);
+  border-radius: 2px;
+}
+.crop-box [data-corner='nw'] {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+.crop-box [data-corner='ne'] {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+.crop-box [data-corner='sw'] {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}
+.crop-box [data-corner='se'] {
+  bottom: 0;
+  right: 0;
+  cursor: nwse-resize;
+}

@@ -1,0 +1,38 @@
+void Init(){
+    m_IsNeedCpuFrame = false;
+}
+
+void NewCustomizeParameter(){
+    CreateRGBAInput(0,0,0,false);
+
+    InputTypeMapSetIsBGR(0, true);
+    NewFboTexture();
+    NewFloatParam("time", 0.0);
+}
+
+int Running(FilterData src_bg_data, FilterData src_fg_data, FilterData dst_data, 
+            int nOutWidth, int nOutHeight, int nOutPitch) {
+    
+    // 设置时间参数
+    float frameRate = GetFrameRate();
+    float currentTime = float(GetCurrentTime()) / frameRate;
+    SetFloatParam("time", currentTime);
+    
+    // 降低分辨率处理
+    int lowResWidth = nOutWidth * PREFIX(Resolution) / 100;
+    int lowResHeight = nOutHeight * PREFIX(Resolution) / 100;
+    lowResWidth = max(lowResWidth, 10);
+    lowResHeight = max(lowResHeight, 10);
+    
+    cvMat matIn = GetMat(src_fg_data);
+    cvMat matLowRes;
+    cv_resize(matIn, matLowRes, ivec2(lowResWidth, lowResHeight));
+    
+    FilterData lowResData = FilterData(matLowRes);
+    
+    int nInputIndex = 0;
+    SetInputFilterData(nInputIndex, lowResData);
+    SetInputTextures(nInputIndex);
+    
+    return DoEffect(dst_data);
+}

@@ -1,0 +1,106 @@
+.inspector:has(.title-preset-trigger) {
+  anchor-name: --title-preset-panel;
+}
+
+.inspector > .inspector-tabs:has(.title-preset-trigger) {
+  flex-wrap: nowrap;
+}
+
+.inspector-tabs .title-preset-trigger {
+  margin-left: auto;
+}
+
+.inspector.panel button.title-preset-trigger {
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  transition: color 140ms ease;
+}
+
+.inspector.panel button.title-preset-trigger:is(:hover, :focus-visible) {
+  background: transparent;
+  color: var(--accent);
+}
+
+.title-preset-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.title-preset-dialog {
+  position: fixed;
+  position-anchor: --title-preset-panel;
+  inset: anchor(top) auto auto anchor(left);
+  width: anchor-size(width);
+  height: anchor-size(height);
+  max-width: 100vw;
+  max-height: 100vh;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  background: color-mix(in srgb, var(--bg) 74%, transparent);
+  color: var(--text);
+  overflow: auto;
+}
+
+.title-preset-dialog::backdrop {
+  background: transparent;
+}
+
+.title-preset-form {
+  display: grid;
+  gap: 16px;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel2);
+  color: var(--text);
+  box-shadow: 0 8px 24px #0004;
+}
+
+.title-preset-form h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.title-preset-form .form-label {
+  margin: 0;
+  gap: 6px;
+}
+
+.title-preset-wording {
+  align-items: flex-start;
+}
+
+.title-preset-wording .checkbox-box {
+  margin-top: 1px;
+}
+
+.title-preset-wording small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.title-preset-form footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.title-preset-form footer button {
+  padding: 6px 14px;
+}

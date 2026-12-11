@@ -51,6 +51,7 @@ fn main() -> Result<(), String> {
             height: 64,
             quality: "draft".into(),
             encoder: "software".into(),
+            ..Default::default()
         },
         &dest,
         &out.join("timing-cache"),

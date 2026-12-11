@@ -1,4 +1,5 @@
 import { useEditor } from '../../app/EditorContext';
+import { NumberField } from '../fields/NumberField';
 export function PresetPreviewControls() {
   const { source, presetTuning, updatePresetTuning } = useEditor();
   if (source?.kind !== 'preset') return null;
@@ -7,16 +8,13 @@ export function PresetPreviewControls() {
       <div className="preset-preview-controls">
         <label>
           Duration{' '}
-          <input
+          <NumberField
             aria-label="Transition preview duration"
-            type="number"
             min={0.25}
             max={5}
             step={0.25}
             value={presetTuning.transitionSeconds}
-            onChange={(event) =>
-              updatePresetTuning('transitionSeconds', Number(event.target.value))
-            }
+            onValue={(seconds) => updatePresetTuning('transitionSeconds', seconds)}
           />
           <span>seconds</span>
         </label>
@@ -36,7 +34,15 @@ export function PresetPreviewControls() {
           value={Math.round(presetTuning[key] * 100)}
           onChange={(event) => updatePresetTuning(key, Number(event.target.value) / 100)}
         />
-        <output>{Math.round(presetTuning[key] * 100)}%</output>
+        <NumberField
+          aria-label="Preset preview strength value"
+          min={0}
+          max={100}
+          step={1}
+          value={Math.round(presetTuning[key] * 100)}
+          onValue={(percent) => updatePresetTuning(key, Math.round(percent) / 100)}
+        />
+        <span>%</span>
       </label>
     </div>
   );

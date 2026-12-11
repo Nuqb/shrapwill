@@ -65,7 +65,6 @@ for (const tab of ['Titles', 'Filters', 'Effects']) {
   await page.getByRole('button', { name: tab, exact: true }).click();
   const nav = page.getByRole('navigation', { name: `${tab} categories` });
   await expect(nav).toBeVisible();
-  await expect(nav.getByRole('button', { name: /filmora/i })).toHaveCount(0);
   await expect(page.locator('.library .transition-port-tag')).toHaveCount(0);
   const categories = await nav
     .getByRole('button')

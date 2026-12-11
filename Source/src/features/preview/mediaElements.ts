@@ -1,9 +1,12 @@
 import { assetUrl } from '../../bridge';
+import { effectPhotoUrl } from '../library/art/effectPhotos';
 import type { RenderClip } from '../../types';
 import { watchMediaEvents } from './mediaFailures';
 
 export function createPreviewElement(clip: RenderClip, changed: (id?: string) => void) {
-  const image = !!clip.clip.title || /\.(png|jpe?g|webp|bmp)(\?|$)/i.test(clip.source);
+  const sampleUrl = effectPhotoUrl(clip.source);
+  const image =
+    !!sampleUrl || !!clip.clip.title || /\.(png|jpe?g|webp|bmp)(\?|$)/i.test(clip.source);
   const el = image
     ? new Image()
     : document.createElement(clip.kind === 'audio' ? 'audio' : 'video');
@@ -19,6 +22,6 @@ export function createPreviewElement(clip: RenderClip, changed: (id?: string) =>
     el.playsInline = true;
     el.disablePictureInPicture = true;
   }
-  el.src = assetUrl(clip.source);
+  el.src = sampleUrl ?? assetUrl(clip.source);
   return el;
 }

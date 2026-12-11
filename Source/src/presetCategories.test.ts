@@ -16,13 +16,13 @@ describe('functional library categories', () => {
       'After Dark',
     );
   });
-  it('retains supplied Filmora categories and uses local categories for unclassified resources', () => {
+  it('retains supplied categories and uses local categories for unclassified resources', () => {
     expect(originalPresetCategory({ family: 'effect', name: 'Bokeh Blur', category: 'Lens' })).toBe(
       'Lens',
     );
-    expect(
-      originalPresetCategory({ family: 'effect', name: 'Bokeh Blur', category: 'Filmora' }),
-    ).toBe('Blur');
+    expect(originalPresetCategory({ family: 'effect', name: 'Bokeh Blur', category: '' })).toBe(
+      'Blur',
+    );
   });
   it('explicitly categorizes every selectable imported filter and effect exactly once', () => {
     for (const family of ['filter', 'effect'] as const) {
@@ -43,9 +43,7 @@ describe('functional library categories', () => {
     expect(originalPresetCategory({ family: 'effect', name: 'Glitch Discolor 02' })).toBe('Glitch');
     expect(originalPresetCategory({ family: 'effect', name: 'AI Caption Pop' })).toBe('Text');
     for (const item of [...filterPresets, ...videoEffects, ...titlePresets, ...transitionPresets]) {
-      expect(item.category).not.toMatch(/filmora/i);
-      if ('description' in item)
-        expect(item.description).not.toMatch(/original.*(?:code|lut)|filmora/i);
+      if ('description' in item) expect(item.description).not.toMatch(/original.*(?:code|lut)/i);
     }
   });
 });

@@ -7,8 +7,8 @@ import {
   titleCategoryNames,
 } from './features/library/titleCategories';
 
-describe('Filmora title navigation', () => {
-  it('keeps the current Filmora parent and text-type order', () => {
+describe('title navigation', () => {
+  it('keeps the imported parent and text-type order', () => {
     expect(titleCategories.map((category) => category.name)).toEqual([
       'Title Effects',
       'Title Templates',

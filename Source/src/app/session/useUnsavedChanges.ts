@@ -1,11 +1,22 @@
 import { useCallback } from 'react';
+import { confirmLeavingDraft } from '../../services/desktop/agentDraft';
 import type { EditorState } from '../state/useEditorState';
 import type { useProjectSave } from './useProjectSave';
-type UnsavedContext = EditorState & ReturnType<typeof useProjectSave>;
-function safeToLeaveOperation(ctx: UnsavedContext, closing = false): Promise<boolean> {
+import type { useEditingCommands } from './useEditingCommands';
+type UnsavedContext = EditorState &
+  ReturnType<typeof useProjectSave> &
+  Pick<ReturnType<typeof useEditingCommands>, 'finishTitleEdits'>;
+async function safeToLeaveOperation(ctx: UnsavedContext, closing = false): Promise<boolean> {
   const { setPlaying, setLeavePrompt, setLeaveBusy, setLeaveError, leavePending, ref } = ctx;
-  if (!ref.current.snap.dirty) return Promise.resolve(true);
-  if (leavePending.current) return Promise.resolve(false);
+  if (!(await confirmLeavingDraft())) return false;
+  try {
+    const edited = await ctx.finishTitleEdits();
+    if (!(edited ?? ref.current.snap).dirty) return true;
+  } catch (error) {
+    ctx.notify(String(error));
+    return false;
+  }
+  if (leavePending.current) return false;
   let resolve!: (allow: boolean) => void;
   const promise = new Promise<boolean>((done) => {
     resolve = done;

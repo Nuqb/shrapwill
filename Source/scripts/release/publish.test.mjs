@@ -61,3 +61,18 @@ test('migration preserves the previous entry point and publishing is repeatable'
     [],
   );
 });
+
+test('publishing keeps the current build and one previous build', (t) => {
+  const options = fixture(t);
+  const published = [];
+  for (const [index, body] of ['one', 'two', 'three'].entries()) {
+    fs.writeFileSync(options.executable, body);
+    published.push(publishRelease(options));
+    const time = new Date(Date.now() + index * 1000);
+    fs.utimesSync(published.at(-1), time, time);
+  }
+  assert.equal(fs.existsSync(published[0]), false);
+  assert.equal(fs.existsSync(published[1]), true);
+  assert.equal(fs.existsSync(published[2]), true);
+  assert.equal(fs.existsSync(path.join(options.appDirectory, 'shrapwill.exe')), true);
+});

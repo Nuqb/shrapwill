@@ -6,6 +6,7 @@ import { audioDefaults } from '../src/features/audio/settings';
 import { defaultGrade } from '../src/features/preview/grading';
 import { applyTheme } from '../src/services/themes';
 import '../src/style.css';
+const showTitle = new URLSearchParams(window.location.search).has('title');
 const clip: Clip = {
   id: 'ui-clip',
   mediaId: 'ui-media',
@@ -15,17 +16,31 @@ const clip: Clip = {
   sourceIn: 0,
   link: null,
   audioEnabled: true,
-  title: null,
+  title: showTitle
+    ? { text: 'Title fixture', style: 'plain', fontSize: 48, color: '#ffffff', imagePath: null }
+    : null,
   transition: null,
   props: { ...defaults, grade: defaultGrade(), audio: audioDefaults },
 };
 const project = emptySnapshot().project;
+if (new URLSearchParams(window.location.search).has('legacyPuppet')) {
+  clip.props.puppet = {
+    preset: 'sway',
+    amount: 0.45,
+    period: 3,
+    pins: [
+      { label: 'Head', x: 0.5, y: 0.25, travel: 1, radius: 0.45 },
+      { label: 'Chest', x: 0.5, y: 0.55, travel: 0, radius: 0.5 },
+    ],
+  };
+}
+const photo = new URLSearchParams(window.location.search).has('photo');
 project.assets = [
   {
     id: 'ui-media',
-    path: '',
+    path: photo ? '/effect-photos/9666a6831c.webp' : '',
     name: 'Studio interview',
-    kind: 'video',
+    kind: photo ? 'image' : 'video',
     duration: 10,
     width: 1920,
     height: 1080,
@@ -39,6 +54,7 @@ project.assets = [
 function Fixture() {
   const [current, setCurrent] = useState(clip),
     [locked, setLocked] = useState(false);
+  const [frame, seek] = useState(0);
   const revision = React.useRef(0);
   const preview = React.useRef({ drafts: 0, timeline: 0 });
   window.inspectorFixture = {
@@ -54,10 +70,16 @@ function Fixture() {
       revision.current++;
       setCurrent({ ...current, props: operation.props });
     }
+    if (operation.type === 'set_title') {
+      revision.current++;
+      setCurrent({ ...current, title: operation.title });
+    }
   };
   return (
     <main style={{ width: '100%', height: '100%', padding: 8 }}>
       <Inspector
+        frame={frame}
+        onSeek={seek}
         project={project}
         clip={current}
         locked={locked}

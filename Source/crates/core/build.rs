@@ -5,6 +5,7 @@ fn main() {
         "VisionModels.cs",
         "ShaderVision.cs",
         "AnimationCurves.cs",
+        "TextureTiming.cs",
     ] {
         println!("cargo:rerun-if-changed=../../scripts/transition-gpu/{name}");
     }
@@ -55,6 +56,7 @@ fn main() {
             &egl.with_file_name("VisionModels.cs").to_string_lossy(),
             &egl.with_file_name("ShaderVision.cs").to_string_lossy(),
             &egl.with_file_name("AnimationCurves.cs").to_string_lossy(),
+            &egl.with_file_name("TextureTiming.cs").to_string_lossy(),
         ])
         .status()
         .expect("Windows transition renderer compiler");

@@ -191,6 +191,7 @@ impl MagneticEdit {
         } = self;
 
         if p.magnetic_timeline
+            && p.fps == before.fps
             && !deleting_tracks
             && (enable_magnet || main_timing(p) != main_timing(before))
         {

@@ -22,6 +22,7 @@ export const workspaceHandlers = {
     setTab('Effects');
   },
   show_filters: (ctx: CommandContext) => ctx.setTab('Filters'),
+  toggle_assistant: (ctx: CommandContext) => ctx.setAssistantOpen((open) => !open),
   reset_layout: (ctx: CommandContext) => {
     const { setLayout } = ctx;
     setLayout(defaultLayout);

@@ -24,8 +24,50 @@ try {
   await primary('Video').click();
   await page.getByLabel('Width', { exact: true }).focus();
   await page.keyboard.press('ArrowRight');
-  await expect.poll(async () => (await current()).props.scale).toBe(clip.props.scale + 0.01);
+  await expect
+    .poll(async () => (await current()).props.scale)
+    .toBeCloseTo(clip.props.scale + 0.0001, 6);
   await invoke('history', { direction: 'undo' });
+  await page.getByRole('tab', { name: 'Mask', exact: true }).click();
+  await page.getByRole('radio', { name: 'Rectangle', exact: true }).click();
+  await expect.poll(async () => (await current()).props.shapeMask?.width).toBe(0.5);
+  const maskWidth = page.getByRole('slider', { name: 'Width', exact: true });
+  const redArea = () =>
+    page.getByTestId('preview-canvas').evaluate((canvas) => {
+      const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true });
+      const pixels = new Uint8Array(canvas.width * 4);
+      gl.readPixels(
+        0,
+        Math.floor(canvas.height / 2),
+        canvas.width,
+        1,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        pixels,
+      );
+      return (
+        pixels.filter((value, i) => i % 4 === 0 && value > 100 && value > 2 * pixels[i + 1])
+          .length / canvas.width
+      );
+    });
+  await expect.poll(redArea).toBeGreaterThan(0.2);
+  const originalWidth = await redArea();
+  await maskWidth.scrollIntoViewIfNeeded();
+  const box = await maskWidth.boundingBox();
+  await page.mouse.move(box.x + box.width / 4, box.y + box.height / 2);
+  await page.mouse.down();
+  try {
+    await page.mouse.move(box.x + box.width / 12, box.y + box.height / 2, { steps: 6 });
+    await expect.poll(redArea).toBeLessThan(originalWidth * 0.65);
+    expect((await current()).props.shapeMask.width).toBe(0.5);
+  } finally {
+    await page.mouse.up();
+  }
+  await expect.poll(async () => (await current()).props.shapeMask.width).toBeLessThan(0.4);
+  await invoke('history', { direction: 'undo' });
+  await expect.poll(async () => (await current()).props.shapeMask.width).toBe(0.5);
+  await invoke('history', { direction: 'undo' });
+  await page.getByRole('tab', { name: 'Basic', exact: true }).click();
   await primary('Color').click();
   await page.getByRole('tab', { name: 'HSL', exact: true }).click();
   await page.getByRole('radio', { name: 'Blue', exact: true }).click();

@@ -37,6 +37,25 @@ pub fn capture(
     cancel: &Cancel,
     max_bytes: usize,
 ) -> Result<Vec<u8>, String> {
+    let output = capture_with(exe, args, cancel, move |out| {
+        let mut data = vec![];
+        out.take(max_bytes as u64 + 1)
+            .read_to_end(&mut data)
+            .map(|_| data)
+    })?;
+    if output.len() > max_bytes {
+        return Err("Media metadata exceeded the supported size.".into());
+    }
+    Ok(output)
+}
+/// Runs the media tool and hands its output stream to `reduce` on a reader
+/// thread, so large outputs can be summarised without being held in memory.
+pub fn capture_with<T: Send + 'static>(
+    exe: &Path,
+    args: &[String],
+    cancel: &Cancel,
+    reduce: impl FnOnce(std::process::ChildStdout) -> std::io::Result<T> + Send + 'static,
+) -> Result<T, String> {
     let mut child = command(exe)
         .args(["-protocol_whitelist", "file,pipe,crypto,data"])
         .args(args)
@@ -47,12 +66,7 @@ pub fn capture(
         .map_err(|e| format!("Cannot start media tool: {e}"))?;
     let out = child.stdout.take().unwrap();
     let err = child.stderr.take().unwrap();
-    let reader = thread::spawn(move || {
-        let mut data = vec![];
-        out.take(max_bytes as u64 + 1)
-            .read_to_end(&mut data)
-            .map(|_| data)
-    });
+    let reader = thread::spawn(move || reduce(out));
     let errors = thread::spawn(move || {
         let mut s = String::new();
         let _ = err.take(65536).read_to_string(&mut s);
@@ -89,10 +103,54 @@ pub fn capture(
                 .collect::<String>()
         ));
     }
-    if output.len() > max_bytes {
-        return Err("Media metadata exceeded the supported size.".into());
-    }
     Ok(output)
+}
+/// Runs the media tool while `feed` writes its standard input on another
+/// thread. The tool's own output goes to the files named in `args`.
+pub fn run_with_input(
+    exe: &Path,
+    args: &[String],
+    cancel: &Cancel,
+    feed: impl FnOnce(std::process::ChildStdin) -> std::io::Result<()> + Send + 'static,
+) -> Result<(), String> {
+    let mut child = command(exe)
+        .args(["-protocol_whitelist", "file,pipe,crypto,data"])
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("Cannot start media tool: {e}"))?;
+    let input = child.stdin.take().unwrap();
+    let err = child.stderr.take().unwrap();
+    let writer = thread::spawn(move || feed(input));
+    let errors = thread::spawn(move || {
+        let mut s = String::new();
+        let _ = err.take(65536).read_to_string(&mut s);
+        s
+    });
+    let status = loop {
+        if cancel.load(Ordering::Relaxed) {
+            let _ = child.kill();
+            let _ = child.wait();
+            break Err("Cancelled".to_string());
+        }
+        match child.try_wait() {
+            Ok(Some(s)) => break Ok(s),
+            Ok(None) => thread::sleep(Duration::from_millis(20)),
+            Err(e) => break Err(e.to_string()),
+        }
+    };
+    let fed = writer.join().map_err(|_| "Media writer stopped.")?;
+    let stderr = errors.join().unwrap_or_default();
+    if !status?.success() {
+        return Err(format!("Media operation failed: {}", tail(&stderr, 1600)));
+    }
+    fed.map_err(|e| format!("Could not send media to the media tool: {e}"))
+}
+fn tail(text: &str, chars: usize) -> String {
+    let skip = text.chars().count().saturating_sub(chars);
+    text.chars().skip(skip).collect()
 }
 pub fn run_progress(
     exe: &Path,

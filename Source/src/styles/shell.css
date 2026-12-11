@@ -28,6 +28,10 @@
   border-radius: 0;
   color: var(--muted);
 }
+.window-controls > button:focus-visible {
+  outline: none;
+  color: var(--text);
+}
 .window-controls > button:hover {
   background: #ffffff12;
   color: var(--text);
@@ -159,6 +163,32 @@
   border-radius: 3px;
   border: 1px solid #373c47;
   color: #939bad;
+}
+.dialog.project-details {
+  color: #d9dce3;
+  position: fixed;
+  inset: 44px auto auto 50%;
+  translate: -50% 0;
+  margin: 0;
+  width: min(390px, 92vw);
+  animation: project-details-drop 150ms ease-out;
+}
+.project-details::backdrop {
+  background: #06090e66;
+}
+.project-details label {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0 6px;
+}
+.project-details input {
+  width: 100%;
+}
+@keyframes project-details-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
 }
 .saved-dot,
 .unsaved-dot {

@@ -100,7 +100,7 @@
         if (effectsOnly) {
           const props = { ...defaults, originalEffect: kind };
           const started = performance.now();
-          while (!originals.ready(props)) {
+          while (!originals.ready(props, { elapsed: phase / 6, duration: 1 })) {
             if (performance.now() - started > 10000) throw Error('Texture timeout');
             await new Promise((resolve) => requestAnimationFrame(resolve));
           }

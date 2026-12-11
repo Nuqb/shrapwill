@@ -4,6 +4,7 @@ import type { AudioSettings, Clip, Project, Properties } from '../../types';
 import { defaults, fpsOf } from '../../types';
 import { AudioWaveform } from './AudioWaveform';
 import { audioDefaults, voiceCharacters, voiceFilters } from '../audio/settings';
+import { keyframedForm, type KeyframeCursor } from './keyframes';
 import { AudioBasic } from './AudioBasic';
 import { AudioDenoise } from './AudioDenoise';
 import { AudioVoices } from './AudioVoices';
@@ -15,8 +16,12 @@ type Props = {
   disabled: boolean;
   onChange: (value: Properties) => void;
   onCommit: (value: Properties) => void;
+  cursor?: KeyframeCursor;
 };
-export function AudioInspector({ project, clip, value, disabled, onChange, onCommit }: Props) {
+export function AudioInspector({ project, clip, cursor, ...raw }: Props) {
+  // Volume keyframes: keyed values show and edit at the playhead.
+  const keyed = cursor ? keyframedForm(raw, cursor) : raw;
+  const { value, disabled, onChange, onCommit } = keyed;
   const [tab, setTab] = useState<(typeof tabs)[number]>('Basic');
   const panel = useRef<HTMLDivElement>(null);
   const audio = value.audio ?? audioDefaults;
@@ -34,6 +39,8 @@ export function AudioInspector({ project, clip, value, disabled, onChange, onCom
     onAudioChange,
     onChange,
     onCommit,
+    cursor,
+    keyedForm: keyed,
   };
   return (
     <div className="audio-inspector" ref={panel}>

@@ -1,3 +1,4 @@
+import { useEditor } from '../../app/EditorContext';
 import { AudioControls } from './AudioControls';
 import { isRenderedSource } from '../../types';
 import { ToolButton } from '../../ShortcutUI';
@@ -7,18 +8,23 @@ import { usePreview } from './context';
 import { sourceHeading } from './sourceHeading';
 import { PresetPreviewControls } from './PresetPreviewControls';
 import { FilterComparison } from './FilterComparison';
+import { MotionPathOverlay } from './MotionPathOverlay';
+import { PlayerSelection } from './PlayerSelection';
+import { PlaybackSpeed } from './PlaybackSpeed';
+import { useContext, useRef, type MouseEvent } from 'react';
+import { PreviewMediaContext } from './previewMediaAccess';
+import { selectionLayers, hitLayer, layerBox, type SelectionLayer } from './selectionGeometry';
+import { InlineTitleEditor } from './InlineTitleEditor';
+import { useOpenTitleEditor } from '../inspector/title/QuickTitleEditor';
 
 function SourcePreviewActions() {
-  const { source, onClearSource, onApplyPreset } = usePreview();
+  const { source, onClearSource } = usePreview();
+  const { addPreviewedContent } = useEditor();
   return (
     <div className="source-preview-actions">
-      {source?.kind === 'preset' && (
-        <button
-          className="text-button"
-          disabled={!onApplyPreset || !source.plan}
-          onClick={onApplyPreset}
-        >
-          Apply to selected clip
+      {source?.kind === 'media' && source.library && (
+        <button className="text-button" onClick={() => void addPreviewedContent()}>
+          Add to timeline
         </button>
       )}
       <button className="text-button" onClick={onClearSource}>
@@ -33,7 +39,9 @@ export function PreviewHeading() {
   return (
     <div className="panel-heading">
       <span>{sourceHeading(source)}</span>
-      {source ? (
+      {source?.kind === 'preset' ? (
+        <PresetPreviewControls />
+      ) : source ? (
         <SourcePreviewActions />
       ) : (
         <select
@@ -50,24 +58,84 @@ export function PreviewHeading() {
   );
 }
 
+/** Audio sources have no picture; show the library cover, or a speaker, with the name. */
+function AudioSourceArt() {
+  const { source } = usePreview();
+  if (source?.kind !== 'media' || source.mediaKind !== 'audio') return null;
+  return (
+    <div className="viewer-empty audio-source-art">
+      {source.library?.art ? (
+        <img className="audio-source-cover" src={source.library.art} alt="" draggable={false} />
+      ) : (
+        <Volume2 size={32} />
+      )}
+      <strong>{source.name}</strong>
+      <span>Audio preview</span>
+    </div>
+  );
+}
+
 export function PreviewViewer() {
-  const { canvas, container, source, plan, error, audioStatus } = usePreview();
+  const { canvas, container, source, plan, error, audioStatus, frame, fps, interaction } =
+    usePreview();
+  const media = useContext(PreviewMediaContext);
+  const openTitle = useOpenTitleEditor();
+  const pressed = useRef<SelectionLayer | undefined>(undefined);
+  const firstClick = useRef<SelectionLayer | undefined>(undefined);
+  function titleAt(event: MouseEvent<HTMLDivElement>) {
+    if (source || !plan || !interaction || error) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const scale = Math.min(rect.width / plan.width, rect.height / plan.height);
+    if (!scale) return;
+    const point = {
+      x: (event.clientX - rect.left - rect.width / 2) / scale,
+      y: (event.clientY - rect.top - rect.height / 2) / scale,
+    };
+    const layers = selectionLayers({
+      plan,
+      frame,
+      fps: fpsOf(fps),
+      image: (id) => media?.current?.image(id),
+    });
+    const layer = hitLayer(layers, point, plan);
+    return layer?.rc.clip.title ? layer : undefined;
+  }
 
   return (
     <div
       className="viewer"
-      onDoubleClick={() => fullScreen(container.current)}
+      onPointerDownCapture={(event) => {
+        if (event.button === 0) pressed.current = titleAt(event);
+      }}
+      onClickCapture={(event) => {
+        // The first selection can open the inspector and resize the picture under the pointer.
+        if (event.detail === 1) firstClick.current = pressed.current;
+      }}
+      onDoubleClick={(event) => {
+        const layer = firstClick.current;
+        if (!source && layer && plan && openTitle) {
+          const id = layer.rc.clip.id;
+          const track = interaction?.project.tracks.find((t) => t.clips.some((c) => c.id === id));
+          const title = track?.clips.find((c) => c.id === id)?.title;
+          if (title && !track?.locked && (!title.template || title.template.slots?.length))
+            openTitle(id, {
+              kind: 'inline',
+              x: event.clientX,
+              y: event.clientY,
+              box: layerBox(layer, plan),
+            });
+          return;
+        }
+        fullScreen(container.current);
+      }}
       onContextMenu={(e) => e.preventDefault()}
     >
       <canvas ref={canvas} width={1280} height={720} data-testid="preview-canvas" />
+      <MotionPathOverlay />
+      <PlayerSelection />
+      <InlineTitleEditor />
       <FilterComparison />
-      {source?.kind === 'media' && source.mediaKind === 'audio' && (
-        <div className="viewer-empty audio-source-art">
-          <Volume2 size={32} />
-          <strong>{source.name}</strong>
-          <span>Audio preview</span>
-        </div>
-      )}
+      <AudioSourceArt />
       {isRenderedSource(source) && !plan && (
         <div className="viewer-empty" role="status">
           Preparing preview…
@@ -141,6 +209,7 @@ export function PreviewTransport() {
       <AudioControls />
       <PlaybackButtons />
       <div className="transport-side right">
+        <PlaybackSpeed />
         <button
           title={fullscreen ? 'Exit full-screen preview' : 'Full-screen preview'}
           onClick={() => fullScreen(container.current)}
@@ -157,7 +226,6 @@ export function PreviewView() {
   return (
     <section ref={container} className="preview-panel panel">
       <PreviewHeading />
-      <PresetPreviewControls />
       <PreviewViewer />
       <SourcePosition />
       <PreviewStatus />

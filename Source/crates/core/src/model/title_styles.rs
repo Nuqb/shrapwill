@@ -1,7 +1,27 @@
 use super::Title;
+use serde::Deserialize;
+
+/// Reads a saved style. Imported styles were once saved with another prefix.
+pub(super) fn saved_style<'de, D: serde::Deserializer<'de>>(input: D) -> Result<String, D::Error> {
+    let style = String::deserialize(input)?;
+    let Some((_, name)) = style.split_once('_') else {
+        return Ok(style);
+    };
+    let current = format!("fx_{name}");
+    let listed = |style: &str| crate::creative::titles().iter().any(|p| p.style == style);
+    Ok(if !listed(&style) && listed(&current) {
+        current
+    } else {
+        style
+    })
+}
 
 impl Title {
-    pub(super) fn preset(style: String) -> Self {
+    pub fn validate(&self) -> Result<(), String> {
+        super::validation::validate_title(self)
+    }
+
+    pub(crate) fn preset(style: String) -> Self {
         if let Some(preset) = crate::creative::titles().iter().find(|p| p.style == style) {
             return Self {
                 text: preset.sample.clone(),
@@ -9,6 +29,9 @@ impl Title {
                 font_size: preset.font_size,
                 color: preset.color.clone(),
                 image_path: None,
+                template: None,
+                format: Default::default(),
+                caption: None,
             };
         }
         let (text, font_size, color) = match style.as_str() {
@@ -30,6 +53,9 @@ impl Title {
             font_size,
             color: color.into(),
             image_path: None,
+            template: None,
+            format: Default::default(),
+            caption: None,
         }
     }
 }

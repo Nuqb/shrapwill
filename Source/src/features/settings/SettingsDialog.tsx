@@ -7,9 +7,16 @@ import { themes } from '../../services/themes';
 import { useThemePreference } from './useThemePreference';
 import { useDialogFocus } from './useDialogFocus';
 import { SettingsCategoryCards } from './SettingsCategoryCards';
-import { useSettingsNavigation } from './useSettingsNavigation';
+import {
+  useSettingsNavigation,
+  type SettingsCategory,
+  type SettingsSection,
+} from './useSettingsNavigation';
 import { SettingsHeader } from './SettingsHeader';
 import { UpdateSettings } from '../updates/UpdateSettings';
+import { TimelineSettings } from './TimelineSettings';
+import { CaptionSettings } from './CaptionSettings';
+import { AgentSettings } from './AgentSettings';
 
 export default function SettingsDialog({
   bindings,
@@ -20,7 +27,7 @@ export default function SettingsDialog({
   bindings: Bindings;
   onSave: (bindings: Bindings) => void;
   onClose: () => void;
-  initialCategory?: 'home' | 'updates';
+  initialCategory?: SettingsSection;
 }) {
   const { category, setCategory } = useSettingsNavigation(onClose, initialCategory);
   if (category === 'shortcuts') {
@@ -43,13 +50,22 @@ export default function SettingsDialog({
   );
 }
 
+const categoryTitles = {
+  home: 'Settings',
+  appearance: 'Appearance',
+  timeline: 'Timeline',
+  captions: 'Captions & speech',
+  agent: 'Henry',
+  updates: 'Updates',
+};
+
 function SettingsCategories({
   category,
   onCategory,
   onClose,
 }: {
-  category: 'home' | 'appearance' | 'updates';
-  onCategory: (category: 'home' | 'shortcuts' | 'appearance' | 'updates') => void;
+  category: Exclude<SettingsCategory, 'shortcuts'>;
+  onCategory: (category: SettingsCategory) => void;
   onClose: () => void;
 }) {
   const dialog = useDialogFocus();
@@ -64,22 +80,31 @@ function SettingsCategories({
         aria-labelledby="settings-heading"
       >
         <SettingsHeader
-          title={
-            category === 'home' ? 'Settings' : category === 'updates' ? 'Updates' : 'Appearance'
-          }
+          title={categoryTitles[category]}
           onBack={category === 'home' ? undefined : () => onCategory('home')}
           onClose={onClose}
         />
         {category === 'home' ? (
           <SettingsCategoryCards onCategory={onCategory} />
-        ) : category === 'updates' ? (
-          <UpdateSettings />
         ) : (
-          <AppearanceSettings />
+          <SettingsPage category={category} />
         )}
       </section>
     </div>
   );
+}
+
+const pages = {
+  updates: UpdateSettings,
+  timeline: TimelineSettings,
+  captions: CaptionSettings,
+  agent: AgentSettings,
+  appearance: AppearanceSettings,
+};
+
+function SettingsPage({ category }: { category: keyof typeof pages }) {
+  const Page = pages[category];
+  return <Page />;
 }
 
 function AppearanceSettings() {

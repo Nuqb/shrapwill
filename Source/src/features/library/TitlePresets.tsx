@@ -1,9 +1,12 @@
+import { memo } from 'react';
+import type { CSSProperties } from 'react';
 import designs from './catalog/titles.json' with { type: 'json' };
-import { useEditor } from '../../app/EditorContext';
+import { useLibraryActions } from './LibraryActionsContext';
 import { useLibraryDrag } from '../libraryDrag/LibraryDragProvider';
 type TitlePreset = { style: string; name: string; sample: string };
-function TitleArt({ t }: { t: TitlePreset }) {
-  const design = designs.find((d) => d.style === t.style);
+/** Inline style that previews a title design on a card or swatch. */
+export function titleArtStyle(styleName: string): CSSProperties | undefined {
+  const design = designs.find((d) => d.style === styleName);
   const paint = design?.paint;
   const style = design
     ? {
@@ -26,14 +29,18 @@ function TitleArt({ t }: { t: TitlePreset }) {
         opacity: paint?.opacity,
       }
     : undefined;
+  return style;
+}
+function TitleArt({ t }: { t: TitlePreset }) {
+  const style = titleArtStyle(t.style);
   return (
     <div className="preset-art">
       <span style={style}>{t.sample}</span>
     </div>
   );
 }
-export function TitlePresetCard({ t }: { t: TitlePreset }) {
-  const { titlePreset, previewTitle, addTitle } = useEditor();
+export const TitlePresetCard = memo(function TitlePresetCard({ t }: { t: TitlePreset }) {
+  const { titlePreset, previewTitle, addTitle } = useLibraryActions();
   const drag = useLibraryDrag();
   const design = designs.find((d) => d.style === t.style);
   return (
@@ -59,4 +66,4 @@ export function TitlePresetCard({ t }: { t: TitlePreset }) {
       <strong>{t.name}</strong>
     </button>
   );
-}
+});

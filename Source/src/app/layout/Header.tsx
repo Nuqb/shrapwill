@@ -1,9 +1,12 @@
-import { ChevronDown, Undo2, Redo2, Save, Download, Settings } from 'lucide-react';
+import { Bot, ChevronDown, Undo2, Redo2, Save, Download, Settings } from 'lucide-react';
 import brandIcon from '../../assets/shrapwill-icon.png';
 import { ToolButton } from '../../ShortcutUI';
 import { useEditor } from '../EditorContext';
 import { MenuDropdown } from './Menus';
 import { WindowControls } from './WindowControls';
+import { useState } from 'react';
+import { ProjectDetails } from '../../features/projects/ProjectDetails';
+import { aspectLabel } from '../../features/projects/format';
 export function MainMenuItem({ item }: { item: string }) {
   const { menu, setMenu } = useEditor();
   return (
@@ -30,32 +33,53 @@ export function MainMenu() {
   );
 }
 export function HeaderProject() {
-  const { snap, renameProject, p } = useEditor();
+  const { snap, p } = useEditor();
+  const [open, setOpen] = useState(false);
   return (
     <div className="header-project" data-tauri-drag-region>
       <span className={snap.dirty ? 'unsaved-dot' : 'saved-dot'} data-tauri-drag-region />
-      <button title="Rename project" onClick={() => void renameProject()}>
+      <button
+        title="Project name and location"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
         {p.name}
         <ChevronDown size={11} />
       </button>
+      {open && <ProjectDetails key={p.id} close={() => setOpen(false)} />}
       <span className="project-ratio" data-tauri-drag-region>
-        {p.width === p.height ? '1:1' : p.width > p.height ? '16:9' : '9:16'}
+        {aspectLabel(p.width, p.height)}
       </span>
     </div>
   );
 }
 export function HeaderActions() {
-  const { snap, runAction } = useEditor();
+  const { snap, runAction, assistantOpen, reviewing } = useEditor();
   return (
     <div className="header-actions">
-      <ToolButton action="undo" disabled={!snap.canUndo} onClick={() => runAction('undo')}>
+      <ToolButton
+        action="undo"
+        disabled={!snap.canUndo || reviewing}
+        onClick={() => runAction('undo')}
+      >
         <Undo2 size={16} />
       </ToolButton>
-      <ToolButton action="redo" disabled={!snap.canRedo} onClick={() => runAction('redo')}>
+      <ToolButton
+        action="redo"
+        disabled={!snap.canRedo || reviewing}
+        onClick={() => runAction('redo')}
+      >
         <Redo2 size={16} />
       </ToolButton>
       <ToolButton action="save" onClick={() => runAction('save')}>
         <Save size={16} />
+      </ToolButton>
+      <ToolButton
+        action="toggle_assistant"
+        aria-pressed={assistantOpen}
+        onClick={() => runAction('toggle_assistant')}
+      >
+        <Bot size={16} />
       </ToolButton>
       <ToolButton action="settings" onClick={() => runAction('settings')}>
         <Settings size={16} />

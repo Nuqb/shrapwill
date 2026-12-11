@@ -14,8 +14,21 @@ const openSettings = async () => {
 await page.waitForSelector('.launcher');
 await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe('orange');
 await openSettings();
-await expect(page.locator('.settings-category')).toHaveCount(3);
+await expect(page.locator('.settings-category')).toHaveCount(4);
 await page.screenshot({ path: outputPath('Shrapwill-settings-categories.png') });
+await page.getByRole('button', { name: 'Timeline', exact: true }).click();
+const zoomAnchor = page.getByRole('radiogroup', { name: 'Ctrl + mouse wheel zoom' });
+await expect(zoomAnchor.getByRole('radio', { name: /^Playhead/ })).toHaveAttribute(
+  'aria-checked',
+  'true',
+);
+await zoomAnchor.getByRole('radio', { name: /^Mouse pointer/ }).click();
+await expect
+  .poll(() => page.evaluate(() => localStorage.getItem('shrapwill-timeline-zoom-anchor-v1')))
+  .toBe('pointer');
+await zoomAnchor.getByRole('radio', { name: /^Playhead/ }).click();
+await page.keyboard.press('Escape');
+await expect(page.locator('.settings-category')).toHaveCount(4);
 await page.getByRole('button', { name: 'Appearance', exact: true }).click();
 await expect(page.locator('.theme-card')).toHaveCount(10);
 for (const name of [

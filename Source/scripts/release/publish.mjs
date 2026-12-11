@@ -34,7 +34,32 @@ export function publishRelease({ executable, launcher, appDirectory, version }) 
   } finally {
     fs.rmSync(temporary, { force: true });
   }
+  pruneReleases({ appDirectory, current: filename });
   return destination;
+}
+
+const releasePattern = /^shrapwill-\d+\.\d+\.\d+(?:-[\w.-]+)?-[0-9a-f]{16}\.exe$/;
+
+// Keeps the current release and the newest `keep` earlier ones for rollback.
+// Windows refuses to delete a running executable, so open editors are skipped, not stopped.
+export function pruneReleases({ appDirectory, current, keep = 1 }) {
+  const older = fs
+    .readdirSync(appDirectory)
+    .filter((name) => releasePattern.test(name) && name !== current)
+    .map((name) => ({ name, time: fs.statSync(path.join(appDirectory, name)).mtimeMs }))
+    .sort((a, b) => b.time - a.time)
+    .slice(keep);
+  const removed = [];
+  for (const { name } of older) {
+    try {
+      fs.rmSync(path.join(appDirectory, name));
+      removed.push(name);
+    } catch (error) {
+      if (!['EBUSY', 'EPERM', 'EACCES'].includes(error.code)) throw error;
+    }
+  }
+  if (removed.length) console.log(`Removed ${removed.length} older release build(s).`);
+  return removed;
 }
 
 function installLauncher({ launcher, appDirectory }) {

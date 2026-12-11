@@ -1,4 +1,15 @@
-import type { RenderClip } from '../../types';
+import { valueAt } from './keyframes';
+import type { Clip, RenderClip } from '../../types';
+
+/** Linear volume of a clip at a clip-local frame: keyed or static gain, then fades. */
+export function clipGainAt(clip: Clip, local: number, fps: number) {
+  const { props } = clip;
+  const db = valueAt(props.keyframes?.gainDb, local / fps) ?? props.gainDb;
+  let gain = Math.pow(10, db / 20);
+  if (props.fadeIn > 0) gain *= Math.min(1, local / props.fadeIn);
+  if (props.fadeOut > 0) gain *= Math.min(1, (clip.duration - local) / props.fadeOut);
+  return Math.max(0, gain);
+}
 
 type AudioPlayer = {
   el: HTMLImageElement | HTMLMediaElement;
@@ -39,7 +50,7 @@ export class PreviewAudio {
     player: AudioPlayer,
     clip: RenderClip,
     frame: number,
-    options: { playing: boolean; duckGain: number },
+    options: { playing: boolean; duckGain: number; fps?: number },
   ) {
     if (!(player.el instanceof HTMLMediaElement)) return;
     const el = player.el;
@@ -55,10 +66,8 @@ export class PreviewAudio {
     }
     const c = clip.clip;
     const local = frame - c.start;
-    let gain = options.playing && clip.audible ? Math.pow(10, c.props.gainDb / 20) : 0;
-    gain *= options.duckGain;
-    if (c.props.fadeIn > 0) gain *= Math.min(1, local / c.props.fadeIn);
-    if (c.props.fadeOut > 0) gain *= Math.min(1, (c.duration - local) / c.props.fadeOut);
+    const audible = options.playing && clip.audible;
+    const gain = audible ? clipGainAt(c, local, options.fps ?? 30) * options.duckGain : 0;
     if (player.targetGain !== gain) {
       player.gain!.gain.setTargetAtTime(gain, this.context.currentTime, 0.008);
       player.targetGain = gain;

@@ -5,7 +5,7 @@ uniform float effectFrame;
 uniform vec3 extraEffects;
 uniform vec4 vignetteShape;
 uniform float vignetteHighlight;
-vec4 effectSample(vec2 point) {
+vec4 rawEffectSample(vec2 point) {
   vec2 q = point;
   if (videoEffects.w > .5) q.x = abs(2.*q.x-1.);
   if (videoEffects.x > 0.) {

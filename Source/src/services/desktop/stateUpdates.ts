@@ -98,15 +98,31 @@ export class EditorStateStore {
   private current?: Snapshot;
   private listeners = new Set<(snapshot: Snapshot) => void>();
   private reloading?: Promise<Snapshot>;
-  constructor(private reload: () => Promise<Snapshot>) {}
+  /**
+   * `newSessions` lets a snapshot from a different session replace the current one even
+   * with a lower sequence, for the agent's draft, which restarts its sequence per draft.
+   */
+  constructor(
+    private reload: () => Promise<Snapshot>,
+    private options: { newSessions?: boolean } = {},
+  ) {}
   subscribe(listener: (snapshot: Snapshot) => void) {
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);
     };
   }
+  /** The newest snapshot received, if any. */
+  latest(): Snapshot | undefined {
+    return this.current;
+  }
+  /** Forgets the current snapshot, for a store whose session ended. */
+  clear() {
+    this.current = undefined;
+  }
   full(snapshot: Snapshot): Snapshot {
-    if (this.current && (snapshot.sequence ?? 0) <= (this.current.sequence ?? 0))
+    const newSession = this.options.newSessions && snapshot.sessionId !== this.current?.sessionId;
+    if (this.current && !newSession && (snapshot.sequence ?? 0) <= (this.current.sequence ?? 0))
       return this.current;
     this.current = snapshot;
     this.listeners.forEach((listener) => listener(snapshot));

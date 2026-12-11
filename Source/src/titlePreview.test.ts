@@ -38,6 +38,30 @@ function deferredPlan() {
   return { promise, resolve, reject };
 }
 describe('library title preview', () => {
+  it('previews the saved wording, appearance and placement of a custom title', async () => {
+    vi.mocked(call).mockResolvedValueOnce(plan);
+    const { ctx, current } = context();
+    const value = {
+      title: {
+        text: 'Example text',
+        style: 'neon',
+        color: '#ff88ff',
+        fontSize: 72,
+        imagePath: null,
+      },
+      seconds: 2.5,
+      x: 24,
+      y: 32,
+      picture: { scale: 1.5, opacity: 1, rotation: 0 },
+    };
+    await previewTitle(ctx, { id: 'intro', name: 'Intro', kind: 'title', value });
+    expect(ctx.setTitlePreset).toHaveBeenCalledWith('custom:intro');
+    expect(call).toHaveBeenLastCalledWith('preview_title', {
+      style: 'custom:intro',
+      preset: value,
+    });
+    expect(current()).toMatchObject({ kind: 'title', name: 'Intro', playing: true, plan });
+  });
   it('loads a playing source without editing or seeking the timeline', async () => {
     vi.mocked(call).mockResolvedValueOnce(plan);
     const { ctx, current } = context();

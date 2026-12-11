@@ -53,10 +53,13 @@ describe('separate color filters and video effects', () => {
 });
 describe('distinct effect families', () => {
   it('limits camera motion to explicitly named motion effects and exposes ten different styles', () => {
+    // The original Camera Shake effect replaces the built-in card of the same name.
     expect(videoEffects.filter((effect) => effect.shake > 0).map((effect) => effect.name)).toEqual([
-      'Camera shake',
       'Glitch shake',
     ]);
+    expect(videoEffects.find((effect) => effect.name === 'Camera Shake')?.originalEffect).toMatch(
+      /^fx_camera_shake_/,
+    );
     expect(
       new Set(
         legacyEffectStyles

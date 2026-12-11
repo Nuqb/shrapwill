@@ -21,6 +21,32 @@
   background: var(--accent-soft);
 }
 
+/* Renaming keeps the label's row; only the name becomes a quiet text field. */
+.track-name-input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 1px 0;
+  border: 0;
+  border-bottom: 1px solid var(--accent);
+  border-radius: 0;
+  background: transparent;
+  color: #e6edf7;
+  font-size: inherit;
+  line-height: inherit;
+}
+.track-name-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.track-name-input::selection {
+  background: var(--accent-soft);
+  color: #fff;
+}
+.track-selector.renaming {
+  cursor: text;
+}
 .track-head .track-selector {
   width: 100%;
   padding: 0;
@@ -80,6 +106,51 @@
   color: #91a2b5;
   font-size: 10px;
 }
+/* Keyframe quick actions: a row of curve icons and two compact items. */
+.timeline-context-menu.keyframe-context-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: max-content;
+  padding: 4px;
+}
+.keyframe-context-menu button {
+  width: auto;
+  min-height: 26px;
+  padding: 4px 8px;
+  gap: 7px;
+  font-size: 12px;
+}
+.timeline-context-menu.keyframe-context-menu p {
+  max-width: 170px;
+  padding: 4px 8px;
+}
+.keyframe-curve-row {
+  display: flex;
+  gap: 2px;
+  padding-bottom: 4px;
+  margin-bottom: 3px;
+  border-bottom: 1px solid #3a4452;
+}
+.keyframe-curve-row button {
+  width: 30px;
+  min-height: 26px;
+  padding: 0;
+  justify-content: center;
+}
+.keyframe-curve-row svg {
+  width: 22px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.keyframe-curve-row button[aria-checked='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
 .timeline-context-menu p {
   font-size: 10px;
   line-height: 1.6;
@@ -87,10 +158,45 @@
   margin: 0;
   color: #a5b0bf;
 }
-.title-preset.selected-preset {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent-line);
-}
 .library-toolbar > .tooltip-host .import-button {
   white-space: nowrap;
+}
+
+/* Click-and-drag box selection: above clips, below sticky track headers and the ruler. */
+.timeline-marquee {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-radius: 2px;
+}
+
+/* A clicked gap between clips, with a button that closes it. */
+.timeline-gap {
+  position: absolute;
+  top: 2px;
+  height: 71px;
+  z-index: 4;
+  border: 1px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+.timeline-gap-delete {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #10141c;
+  z-index: 6;
+}
+.timeline-gap-delete:hover {
+  filter: brightness(1.15);
 }

@@ -49,11 +49,18 @@ for (const entry of manifest.filter((entry) => entry.status === 'shader')) {
         path.join(shaders, name),
       );
 }
-const buildRoot = path.join(sourceRoot, 'target/debug/build');
-const helpers = fs
-  .readdirSync(buildRoot)
-  .filter((name) => name.startsWith('cutline-core-'))
-  .map((name) => path.join(buildRoot, name, 'out/transition-gpu.exe'))
+// Builds may use a shared CARGO_TARGET_DIR; the newest helper from either location wins.
+const buildRoots = [
+  path.join(sourceRoot, 'target/debug/build'),
+  ...(process.env.CARGO_TARGET_DIR ? [path.join(process.env.CARGO_TARGET_DIR, 'debug/build')] : []),
+].filter((root) => fs.existsSync(root));
+const helpers = buildRoots
+  .flatMap((buildRoot) =>
+    fs
+      .readdirSync(buildRoot)
+      .filter((name) => name.startsWith('cutline-core-'))
+      .map((name) => path.join(buildRoot, name, 'out/transition-gpu.exe')),
+  )
   .filter((file) => fs.existsSync(file))
   .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
 if (!helpers.length) throw Error('Build the core GPU helper first.');

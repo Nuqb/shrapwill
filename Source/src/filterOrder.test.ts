@@ -1,25 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { filterPresets } from './features/library/presets';
-import { filterCategoryOrder } from './features/library/filterOrder';
+import { compareFilters } from './features/library/filterOrder';
 
-describe('Filmora filter comparison order', () => {
-  it('keeps the reset first and follows the cached Basic sequence', () => {
-    expect(filterPresets[0].name).toBe('Original');
-    const basic = filterPresets.filter((entry) => entry.category === 'Basic');
-    expect(basic.slice(0, 4).map((entry) => entry.name)).toEqual([
-      'Sunny Days',
-      'Teal Orange',
-      'B&W Style',
-      'Aura Contrast',
-    ]);
-  });
-  it('matches Filmora category navigation before local-only groups', () => {
-    expect(filterCategoryOrder(['Essentials', 'Retro', 'Basic', 'Cinematic', 'Mono'])).toEqual([
-      'Basic',
-      'Mono',
-      'Cinematic',
-      'Retro',
-      'Essentials',
-    ]);
-  });
+it('keeps the reset first and sorts filter names naturally across categories', () => {
+  expect(filterPresets[0].name).toBe('Original');
+  expect(filterPresets).toEqual([...filterPresets].sort(compareFilters));
+  const filters = ['Zoom 10', 'blur', 'Original', 'zoom 2'].map((name) => ({ name }));
+  expect(filters.sort(compareFilters).map((entry) => entry.name)).toEqual([
+    'Original',
+    'blur',
+    'zoom 2',
+    'Zoom 10',
+  ]);
 });

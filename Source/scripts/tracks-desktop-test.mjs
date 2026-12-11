@@ -18,7 +18,7 @@ const selector = (name) => page.getByRole('button', { name: `Select track ${name
 const clip = (id) => page.locator(`[data-clip-id="${id}"]`);
 const menu = (name) => page.getByRole('menu', { name, exact: true });
 const press = async (keys) => {
-  await page.locator('.timeline-caption').click();
+  await page.locator('.ruler').focus();
   await page.keyboard.press(keys);
   await wait();
 };
@@ -32,6 +32,14 @@ const original = await state(),
   main = original.project.tracks.find((t) => t.kind === 'video' && t.clips.some((c) => !c.title)),
   audio = original.project.tracks.find((t) => t.kind === 'audio'),
   titles = original.project.tracks.find((t) => t.clips.some((c) => c.title));
+await selector(audio.name).dblclick();
+const nameField = page.getByRole('textbox', { name: 'Track name', exact: true });
+await nameField.fill('Dialogue');
+await nameField.press('Enter');
+await selector('Dialogue').waitFor();
+assert.equal((await state()).project.tracks.find((t) => t.id === audio.id).name, 'Dialogue');
+await press('Control+z');
+await selector(audio.name).waitFor();
 // Empty lane space and header padding are full-track selectors; controls retain their actions.
 const laneOf = (id) => page.locator(`[data-track="${id}"] .track-lane`);
 const frameBefore = await page.locator('.ruler-corner').innerText(),
@@ -121,7 +129,14 @@ await press('Control+z');
 // Single clicks browse presets without editing the project.
 await press('Alt+3');
 const beforeTitles = await state();
+const searchTitles = page.getByPlaceholder('Search presets');
+await page
+  .getByRole('navigation', { name: 'Titles categories' })
+  .getByRole('button', { name: 'All', exact: true })
+  .click();
+await searchTitles.fill('Simple title');
 await page.locator('.title-preset.plain').click();
+await searchTitles.fill('Lower third');
 await page.locator('.title-preset.lower').click();
 assert.equal(count(await state()), count(beforeTitles));
 assert.equal((await state()).project.tracks.length, beforeTitles.project.tracks.length);
@@ -137,6 +152,7 @@ assert.equal(s.project.tracks.length, beforeTitles.project.tracks.length);
 assert.equal(count(s), count(beforeTitles) + 2);
 await press('Control+z');
 await press('Control+z');
+await searchTitles.fill('Simple title');
 await page.locator('.title-preset.plain').dblclick();
 await wait();
 assert.equal(count(await state()), count(beforeTitles) + 1);
@@ -197,6 +213,7 @@ assert.equal(
 );
 // Preset drops honor the lane under the pointer and never create a surprise lane.
 const beforeDrop = await state();
+await searchTitles.fill('Lower third');
 await page
   .locator('.title-preset.lower')
   .dragTo(page.locator(`[data-track="${target.id}"] .track-lane`), {

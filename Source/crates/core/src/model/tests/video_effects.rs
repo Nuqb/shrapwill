@@ -110,6 +110,7 @@ fn strengths_roundtrip_undo_and_reject_invalid_values() {
     let mut editor = fixture();
     let clip = editor.project.tracks[0].clips[0].clone();
     let mut props = clip.props.clone();
+    props.effect_range = Some([2, 5]);
     props.filter_strength = 0.35;
     props.effect_strength = 0.6;
     editor
@@ -122,6 +123,10 @@ fn strengths_roundtrip_undo_and_reject_invalid_values() {
         serde_json::from_str(&serde_json::to_string(&editor.project).unwrap()).unwrap();
     assert_eq!(restored.tracks[0].clips[0].props.filter_strength, 0.35);
     assert_eq!(restored.tracks[0].clips[0].props.effect_strength, 0.6);
+    let saved = &restored.tracks[0].clips[0].props;
+    assert_eq!(saved.effect_range, Some([2, 5]));
+    assert!(!saved.effect_active(1) && saved.effect_active(2));
+    assert!(saved.effect_active(4) && !saved.effect_active(5));
     for value in [-0.01, 1.01, f64::NAN, f64::INFINITY] {
         let mut invalid = props.clone();
         invalid.effect_strength = value;
