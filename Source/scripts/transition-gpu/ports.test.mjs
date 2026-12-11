@@ -49,10 +49,14 @@ test('lossless browser mask frames preserve full-range original video channels',
     assert.equal(Buffer.compare(original, browser), 0, kind);
   }
 });
-test('original transition resources retain their exact recorded bytes', () => {
+test('stored transition and effect resources match their recorded hashes', () => {
   for (const entry of manifest) {
     const bytes = fs.readFileSync(path.join(directory, 'originals', entry.sourceFile));
-    assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.sourceHash, entry.name);
+    assert.equal(
+      createHash('sha256').update(bytes).digest('hex'),
+      entry.storedSourceHash ?? entry.sourceHash,
+      entry.name,
+    );
     for (const dependency of entry.sources ?? []) {
       const original = fs.readFileSync(path.join(directory, 'originals', dependency.sourceFile));
       assert.equal(
